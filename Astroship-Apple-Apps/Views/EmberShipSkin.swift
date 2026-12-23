@@ -70,11 +70,12 @@ struct EmberShipSprite: View {
             Image(EmberShipSkin.assetName(rank: rank, finish: EmberShipSkin.finish(for: ship)))
                 .resizable()
                 .scaledToFit()
-                // Sprites point right (engines at the right). A ship running down
-                // the board is the same sprite turned a quarter turn, nose up.
+                // Sprites point left (nose at the left, engines at the right). A
+                // ship running down the board is the same sprite turned a quarter
+                // turn clockwise, so the nose points up.
                 .frame(width: vertical ? box.height : box.width,
                        height: vertical ? box.width : box.height)
-                .rotationEffect(.degrees(vertical ? -90 : 0))
+                .rotationEffect(.degrees(vertical ? 90 : 0))
                 .frame(width: box.width, height: box.height)
                 .position(x: box.midX, y: box.midY)
                 .allowsHitTesting(false)
