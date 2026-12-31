@@ -1,13 +1,11 @@
 //  PersistenceTests.swift
 //
-//  ELEC-010: a match in progress is saved after every move and resumes exactly where it stopped, even after the
-//  app is terminated. SOFT-005 / SOFT-021: history with user comments and deterministic historical test data.
+//  ELEC-010: a match in progress is saved after every move and resumes exactly where it stopped, even after the app is terminated. SOFT-005 / SOFT-021: history with user comments and deterministic historical test data.
 
 import XCTest
 @testable import Astroship_Apple_Apps
 
-@MainActor
-final class PersistenceTests: XCTestCase {
+@MainActor final class PersistenceTests: XCTestCase {
     private var directory: URL!
 
     override func setUpWithError() throws {
@@ -56,8 +54,7 @@ final class PersistenceTests: XCTestCase {
         try AIFleet.placeFleet(on: &game, forOpponent: true, using: &random)
         try game.beginBattle()
         _ = try game.fire(at: GridPoint(x: 0, y: 0))   // the human fired; it is now the computer's turn
-        let match = SoloMatch(thinkDelay: .zero,
-                              restoring: SoloMatchSnapshot(settings: SoloSettings(), game: game, random: random, playerShots: 1))
+        let match = SoloMatch(thinkDelay: .zero, restoring: SoloMatchSnapshot(settings: SoloSettings(), game: game, random: random, playerShots: 1))
         XCTAssertEqual(match.game.currentTurn, .opponent)
         match.resume()
         await match.waitForAITurn()

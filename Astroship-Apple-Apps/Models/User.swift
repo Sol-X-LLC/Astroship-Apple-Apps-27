@@ -13,14 +13,13 @@ import SwiftUI                  // Used to define SF Symbols in "UserAsset" stru
 // External libraries
 
 
-/**
- Represent a user profile across iOS, iPadOS, MacOS, VisionOS, tvOS, and web.
+/** Represent a user profile across iOS, iPadOS, MacOS, VisionOS, tvOS, and web.
 
- - Parameters:
-   - id: The unique identifier for the user profile instance (Satisfies Identifiable protocol)
-   - firstName: The user's given name.
-   - phoneNumber: The numeric contact cell phone number formatted as an unsigned 32-bit integer. 15551112222
-   - gamerTag: Apple Game Center username 
+    - Parameters:
+    - id: The unique identifier for the user profile instance (Satisfies Identifiable protocol)
+    - firstName: The user's given name.
+    - phoneNumber: The numeric contact cell phone number formatted as an unsigned 32-bit integer. 15551112222
+    - gamerTag: Apple Game Center username
  */
 struct UserAsset: Identifiable{
     var id: UUID =  UUID() // TODO Remove this later after SwiftData library creates them
@@ -29,7 +28,7 @@ struct UserAsset: Identifiable{
     var phoneNumber: UInt
     var gamerTag: String
     // TODO var profilePicture = Image(systemName: "person.crop.circle.fill").symbolRenderingMode(.palette).foregroundStyle(Color.gray, Color.gray.opacity(0.25)).font(.system(size: 64))  • Profile Picture:  \(profilePicture)
-    
+
     var description: String {
         """
         👤 Debug User Info:
@@ -56,34 +55,29 @@ import CoreLocation
 /// Checks a phone number against the rules of the country the location is in.
 func isValidPhoneNumber(input: String, location: CLLocation) async -> Bool {
     let geocoder = CLGeocoder()
-    
+
     do {
         let placemarks = try await geocoder.reverseGeocodeLocation(location)
-        
+
         guard let placemark = placemarks.first else {
             return false
         }
-        
+
         // Option A: Check by country name
         if let isoCode = placemark.isoCountryCode?.uppercased() {
             switch isoCode {
-            case "US":
-                return isValidUSPhoneNumber(input: input)
-            case "CA":
-                return isValidCanadaPhoneNumber(input: input)
-            case "MX":
-                return isValidMexicoPhoneNumber(input: input)
-            case "JP":
-                return isValidJapanPhoneNumber(input: input)
-            case "DE":
-                return isValidGermanyPhoneNumber(input: input)
+            case "US": return isValidUSPhoneNumber(input: input)
+            case "CA": return isValidCanadaPhoneNumber(input: input)
+            case "MX": return isValidMexicoPhoneNumber(input: input)
+            case "JP": return isValidJapanPhoneNumber(input: input)
+            case "DE": return isValidGermanyPhoneNumber(input: input)
             default:
                 // TODO DISPLAY MESSAGE THAT COUNTRY IS NOT SUPPORTED
                 return false
             }
         }
         return false
-        
+
     } catch {
         return false
     }
@@ -93,10 +87,7 @@ func isValidPhoneNumber(input: String, location: CLLocation) async -> Bool {
 //
 // Validates whether a given string is a valid U.S. phone number in common formats.
 //
-// This function uses a regular expression pattern to check if the input string matches
-// standard U.S. phone number formats. Supported formats include numbers with or without
-// country code (+1 or 1), optional parentheses around the area code, and various
-// separators such as spaces, hyphens, or periods.
+// This function uses a regular expression pattern to check if the input string matches standard U.S. phone number formats. Supported formats include numbers with or without country code (+1 or 1), optional parentheses around the area code, and various separators such as spaces, hyphens, or periods.
 //
 // - Parameter input: The phone number string to validate.
 // - Returns: `true` if the input matches a valid U.S. phone number format; otherwise, `false`.
@@ -109,8 +100,7 @@ func isValidUSPhoneNumber(input: String) -> Bool {
 //
 // Validates whether a given string is a valid Mexican phone number in common formats.
 //
-// This function uses a regular expression pattern to check if the input string matches
-// typical Mexican phone number formats (with or without country code, optional spacing).
+// This function uses a regular expression pattern to check if the input string matches typical Mexican phone number formats (with or without country code, optional spacing).
 //
 // - Parameter input: The phone number string to validate.
 // - Returns: `true` if the input matches a valid Mexican phone number format; otherwise, `false`.

@@ -3,24 +3,19 @@
 //  Created for Astroship (Sol-X LLC) on 2026-12-01
 //  For support email dev@astroship.store
 //
-//  Pure Swift. The state behind manual ship placement (SOFT-013, INTE-007): which ship is being placed, which
-//  footprint and orientation it has, where its corner is, and the plans already accepted. A view only draws it.
-//  Finger touch, Apple Pencil, keyboard and VoiceOver all call the same methods.
+//  Pure Swift. The state behind manual ship placement (SOFT-013, INTE-007): which ship is being placed, which footprint and orientation it has, where its corner is, and the plans already accepted. A view only draws it. Finger touch, Apple Pencil, keyboard and VoiceOver all call the same methods.
 
 import Foundation
 
-/** One ship the player has placed: its asset and the exact board cells.
-*/
+/** One ship the player has placed: its asset and the exact board cells. */
 nonisolated struct PlacedShipPlan: Equatable, Codable {
     var asset: ShipAsset
     var cells: [GridPoint]
 }
 
 /** Manual placement of the seven-ship fleet.
-    - Ships are placed in `FleetSpec.lengths` order, longest last. The player picks a shape (`shapes`) and cycles
-      the orientation, then taps the board; `place(at:)` validates through GameState itself, so a manual fleet
-      obeys exactly the same rules as the computer's (never trust a view).
-*/
+    - Ships are placed in `FleetSpec.lengths` order, longest last. The player picks a shape (`shapes`) and cycles the orientation, then taps the board; `place(at:)` validates through GameState itself, so a manual fleet obeys exactly the same rules as the computer's (never trust a view).
+ */
 nonisolated struct PlacementModel: Equatable {
     // The board rules the plans are validated against, including the 2D-only depth (SOFT-023).
     private(set) var game: GameState
@@ -68,12 +63,10 @@ nonisolated struct PlacementModel: Equatable {
     /// The cells the current ship would cover with its corner at `anchor`, or nil if it would leave the board.
     func preview(at anchor: GridPoint) -> [GridPoint]? {
         guard let length = currentLength else { return nil }
-        return ShipFootprint.cells(shape: shape, length: length, orientation: orientationIndex,
-                                   anchor: anchor, playableDepth: game.playableDepth)
+        return ShipFootprint.cells(shape: shape, length: length, orientation: orientationIndex, anchor: anchor, playableDepth: game.playableDepth)
     }
 
-    /// Places the current ship with its corner at `anchor`. Throws (changing nothing) when it leaves the board
-    /// or overlaps another ship. On success the next ship becomes current with its first allowed shape.
+    /// Places the current ship with its corner at `anchor`. Throws (changing nothing) when it leaves the board or overlaps another ship. On success the next ship becomes current with its first allowed shape.
     mutating func place(at anchor: GridPoint) throws {
         guard let length = currentLength else { throw GameStateError.tooManyShips }
         guard let cells = preview(at: anchor) else { throw GameStateError.outOfBounds(anchor) }
@@ -91,8 +84,7 @@ nonisolated struct PlacementModel: Equatable {
     }
 
     /// Takes the last ship back. Returns false when nothing is placed.
-    @discardableResult
-    mutating func undo() -> Bool {
+    @discardableResult mutating func undo() -> Bool {
         guard !plans.isEmpty else { return false }
         let remaining = Array(plans.dropLast())
         var rebuilt = GameState(playableDepth: game.playableDepth)
@@ -113,8 +105,7 @@ nonisolated struct PlacementModel: Equatable {
 
     /// A complete random fleet (every footprint, any orientation), as if the player had placed it by hand.
     /// - Parameter random: the dice; pass a seeded one to make the fleet reproducible.
-    static func randomized(playableDepth: Int = GRID_CONSTANTS.DEPTH,
-                           using random: inout SeededGenerator) -> PlacementModel {
+    static func randomized(playableDepth: Int = GRID_CONSTANTS.DEPTH, using random: inout SeededGenerator) -> PlacementModel {
         var model = PlacementModel(playableDepth: playableDepth)
         var scratch = GameState(playableDepth: playableDepth)
         guard (try? AIFleet.placeFleet(on: &scratch, forOpponent: false, using: &random)) != nil else { return model }

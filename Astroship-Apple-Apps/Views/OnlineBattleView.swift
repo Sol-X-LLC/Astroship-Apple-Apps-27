@@ -3,8 +3,7 @@
 //  Created for Astroship (Sol-X LLC) on 2026-12-01
 //  For support email dev@astroship.store
 //
-//  The online match screen (SOFT-003, INTE-012): place a fleet, commit to it, trade shots with the connected
-//  Game Center opponent, and see at the end whether every answer was proven honest (DECISIONS D-02).
+//  The online match screen (SOFT-003, INTE-012): place a fleet, commit to it, trade shots with the connected Game Center opponent, and see at the end whether every answer was proven honest (DECISIONS D-02).
 
 import SwiftUI
 
@@ -19,13 +18,9 @@ struct OnlineBattleView: View {
             if let online = session.online {
                 OnlineMatchContent(online: online, onLeave: leave)
             } else {
-                Text(session.lastError ?? "There is no online match.")
-                    .foregroundStyle(.white)
+                Text(session.lastError ?? "There is no online match.").foregroundStyle(.white)
             }
-        }
-        .starryScreen()
-        .navigationTitle("Online")
-        .onDisappear { session.endOnlineMatch() }
+        }.starryScreen().navigationTitle("Online").onDisappear { session.endOnlineMatch() }
     }
 
     private func leave() {
@@ -35,8 +30,7 @@ struct OnlineBattleView: View {
     }
 }
 
-/** The content of an online match, split out so it can observe the OnlineMatch itself.
-*/
+/** The content of an online match, split out so it can observe the OnlineMatch itself. */
 private struct OnlineMatchContent: View {
     @ObservedObject var online: OnlineMatch
     let onLeave: () -> Void
@@ -44,21 +38,14 @@ private struct OnlineMatchContent: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            Text(online.lastEvent)
-                .font(.callout)
-                .foregroundStyle(.white)
-                .multilineTextAlignment(.center)
-                .padding(.horizontal)
-                .accessibilityIdentifier("onlineEvent")
+            Text(online.lastEvent).font(.callout).foregroundStyle(.white).multilineTextAlignment(.center).padding(.horizontal).accessibilityIdentifier("onlineEvent")
 
             if online.stage == .placing {
                 PlacementView { online.commit(fleet: $0) }
             } else {
                 GeometryReader { proxy in
-                    boards(in: proxy.size)
-                        .frame(width: proxy.size.width, height: proxy.size.height)
-                }
-                .padding(.horizontal)
+                    boards(in: proxy.size).frame(width: proxy.size.width, height: proxy.size.height)
+                }.padding(.horizontal)
             }
 
             if case let .finished(result) = online.stage {
@@ -67,41 +54,26 @@ private struct OnlineMatchContent: View {
 
             HStack {
                 if online.stage == .battle {
-                    Button("Surrender", role: .destructive) { online.surrender() }
-                        .a11y(.surrender)
+                    Button("Surrender", role: .destructive) { online.surrender() }.a11y(.surrender)
                 }
-                Button("Leave Match", role: .destructive) { onLeave() }
-                    .a11y(.leaveMatch)
-            }
-            .buttonStyle(.bordered)
-        }
-        .padding(.vertical, 8)
-        .onChange(of: online.lastEvent) { _, event in
+                Button("Leave Match", role: .destructive) { onLeave() }.a11y(.leaveMatch)
+            }.buttonStyle(.bordered)
+        }.padding(.vertical, 8).onChange(of: online.lastEvent) { _, event in
             AccessibilityNotification.Announcement(event).post()
         }
     }
 
     // 2D only for release: both boards always draw layer 0; there is no layer picker.
     // TODO: Add connection to 3D UI elements for v2027.3
-    @ViewBuilder
-    private func boards(in size: CGSize) -> some View {
+    @ViewBuilder private func boards(in size: CGSize) -> some View {
         let gap: CGFloat = 12
         let sideBySide = BoardGeometry.arrangement(size: size, horizontalCompact: sizeClass == .compact) == .sideBySide
-        let pane = sideBySide
-            ? CGSize(width: (size.width - gap) / 2, height: size.height - 28)
-            : CGSize(width: size.width, height: (size.height - gap) / 2 - 28)
+        let pane = sideBySide ? CGSize(width: (size.width - gap) / 2, height: size.height - 28) : CGSize(width: size.width, height: (size.height - gap) / 2 - 28)
         let cell = BoardView.cellSize(fitting: pane)
         let layout = sideBySide ? AnyLayout(HStackLayout(spacing: gap)) : AnyLayout(VStackLayout(spacing: gap))
         layout {
             BoardView(title: "My Fleet", grid: online.game.myGrid, layer: GRID_CONSTANTS.ONLY_2D, hidesShips: false, cell: cell, ships: online.game.myShips)
-            BoardView(
-                title: "Hunt",
-                grid: online.game.opponentGrid,
-                layer: GRID_CONSTANTS.ONLY_2D,
-                hidesShips: true,
-                cell: cell,
-                onTap: online.stage == .battle && online.game.currentTurn == .me ? { online.fire(at: $0) } : nil
-            )
+            BoardView(title: "Hunt", grid: online.game.opponentGrid, layer: GRID_CONSTANTS.ONLY_2D, hidesShips: true, cell: cell, onTap: online.stage == .battle && online.game.currentTurn == .me ? { online.fire(at: $0) } : nil)
         }
     }
 

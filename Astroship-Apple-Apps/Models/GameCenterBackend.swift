@@ -3,32 +3,25 @@
 //  Created for Astroship (Sol-X LLC) on 2026-12-05
 //  For support email dev@astroship.store
 //
-//  The one seam between the app and GameKit's sign-in. Everything the lobby shows about Game Center comes from a
-//  GameCenterBackend, so a test (or a debug launch argument) can stand in for a GameKit that is signed out, that
-//  rejects the app (missing entitlement, app not registered) or that never answers, and the app has to survive all
-//  three: Game Center is optional, solo play never depends on it.
+//  The one seam between the app and GameKit's sign-in. Everything the lobby shows about Game Center comes from a GameCenterBackend, so a test (or a debug launch argument) can stand in for a GameKit that is signed out, that rejects the app (missing entitlement, app not registered) or that never answers, and the app has to survive all three: Game Center is optional, solo play never depends on it.
 
 import Foundation
 @preconcurrency import GameKit
 
-/** The signed-in Game Center player, copied out of GameKit so it can cross threads.
-*/
+/** The signed-in Game Center player, copied out of GameKit so it can cross threads. */
 nonisolated struct GameCenterPlayer: Equatable, Sendable {
     let name: String
     let id: String
 }
 
-/** One answer from GameKit's authenticate handler: a sign-in screen to show, an error, and who is signed in.
-*/
+/** One answer from GameKit's authenticate handler: a sign-in screen to show, an error, and who is signed in. */
 nonisolated struct GameCenterAuthUpdate: Sendable {
     var signInController: PlatformViewController?
     var error: Error?
     var player: GameCenterPlayer?
 }
 
-/** Something that can sign the local player in to Game Center: GameKit in the app, a stand-in in a test.
-    GameKit calls back on a queue of its own, so `deliver` may be called from any thread.
-*/
+/** Something that can sign the local player in to Game Center: GameKit in the app, a stand-in in a test. GameKit calls back on a queue of its own, so `deliver` may be called from any thread. */
 nonisolated protocol GameCenterBackend: Sendable {
     // The signed-in player right now, or nil when nobody is signed in.
     var currentPlayer: GameCenterPlayer? { get }
@@ -36,8 +29,7 @@ nonisolated protocol GameCenterBackend: Sendable {
     func startAuthentication(deliver: @escaping @Sendable (GameCenterAuthUpdate) -> Void)
 }
 
-/** The real GameKit.
-*/
+/** The real GameKit. */
 nonisolated struct GameKitBackend: GameCenterBackend {
     var currentPlayer: GameCenterPlayer? { Self.snapshot() }
 
@@ -60,7 +52,7 @@ nonisolated struct GameKitBackend: GameCenterBackend {
     - `notSignedIn`: GameKit answers "local player has not been authenticated".
     - `unavailable`: GameKit rejects the app, as it does for a missing entitlement or an unregistered bundle ID.
     - `silent`: GameKit never answers.
-*/
+ */
 nonisolated enum GameCenterFailureMode: String, CaseIterable, Sendable {
     case notSignedIn = "not-signed-in"
     case unavailable
@@ -76,8 +68,7 @@ nonisolated enum GameCenterFailureMode: String, CaseIterable, Sendable {
 }
 
 #if DEBUG
-/** A GameKit that fails as asked. Debug builds only: a release build cannot be told to fail.
-*/
+/** A GameKit that fails as asked. Debug builds only: a release build cannot be told to fail. */
 nonisolated struct FailingGameCenterBackend: GameCenterBackend {
     let mode: GameCenterFailureMode
     var currentPlayer: GameCenterPlayer? { nil }
@@ -90,8 +81,7 @@ nonisolated struct FailingGameCenterBackend: GameCenterBackend {
         case .notSignedIn: code = .notAuthenticated
         case .unavailable: code = .gameUnrecognized
         }
-        let error = NSError(domain: GKErrorDomain, code: code.rawValue,
-                            userInfo: [NSLocalizedDescriptionKey: "Forced Game Center failure (\(mode.rawValue))."])
+        let error = NSError(domain: GKErrorDomain, code: code.rawValue, userInfo: [NSLocalizedDescriptionKey: "Forced Game Center failure (\(mode.rawValue))."])
         DispatchQueue.global().asyncAfter(deadline: .now() + 0.2) {
             deliver(GameCenterAuthUpdate(signInController: nil, error: error, player: nil))
         }
@@ -99,8 +89,7 @@ nonisolated struct FailingGameCenterBackend: GameCenterBackend {
 }
 #endif
 
-/** Picks the backend the app uses.
-*/
+/** Picks the backend the app uses. */
 nonisolated enum GameCenterBackends {
     /// The backend for this launch: GameKit, except that a debug build honours `-AstroshipGameCenter <mode>`.
     static func forLaunch(arguments: [String] = ProcessInfo.processInfo.arguments) -> any GameCenterBackend {
@@ -113,8 +102,7 @@ nonisolated enum GameCenterBackends {
     }
 }
 
-/** The two player IDs an online match needs.
-*/
+/** The two player IDs an online match needs. */
 nonisolated enum OnlineIdentity {
     /// Both IDs, or nil when either is missing, empty, or the same (nobody signed in, or GameKit gave no ID).
     static func pair(local: String?, opponent: String?) -> (local: String, opponent: String)? {

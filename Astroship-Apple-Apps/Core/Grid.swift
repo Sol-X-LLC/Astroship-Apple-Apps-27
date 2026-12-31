@@ -29,13 +29,10 @@ nonisolated struct GridPoint: Hashable, Codable, Equatable, CustomStringConverti
 
     // True when the point is on the board in all three axes.
     var isInBounds: Bool {
-        (0..<GRID_CONSTANTS.WIDTH).contains(x)
-            && (0..<GRID_CONSTANTS.HEIGHT).contains(y)
-            && (0..<GRID_CONSTANTS.DEPTH).contains(z)
+        (0..<GRID_CONSTANTS.WIDTH).contains(x) && (0..<GRID_CONSTANTS.HEIGHT).contains(y) && (0..<GRID_CONSTANTS.DEPTH).contains(z)
     }
 
-    /// True when the point is on the board and on a layer the match actually uses
-    /// (`depth` is 1 for the 2D-only mode, SOFT-023, and `GRID_CONSTANTS.DEPTH` otherwise).
+    /// True when the point is on the board and on a layer the match actually uses (`depth` is 1 for the 2D-only mode, SOFT-023, and `GRID_CONSTANTS.DEPTH` otherwise).
     func isPlayable(depth: Int) -> Bool {
         isInBounds && z < depth
     }
@@ -43,8 +40,7 @@ nonisolated struct GridPoint: Hashable, Codable, Equatable, CustomStringConverti
     var description: String { "(\(x), \(y), \(z))" }
 }
 
-/** Enum namespace for every grid, MoveCodec bound check, and UI layout
-*/
+/** Enum namespace for every grid, MoveCodec bound check, and UI layout */
 nonisolated enum GRID_CONSTANTS{
     static let WIDTH = 14               // The Duo screen is 1.4 to 1 when folded and unfoled
     static let HEIGHT = 10
@@ -57,16 +53,15 @@ nonisolated enum GRID_CONSTANTS{
 }
 
 
-/**
- Represent battle grid data structure
+/** Represent battle grid data structure
 
- - Parameters:
-   - xAxisLength: Battle grid length left side to right side as viewed from player holding iPhone
-   - yAxisLength: Battle grid length up and down as viewed from player holding iPhone
-   - zAxisLength: Battle grid length away and towards player as  iPhone Duo is folded
-   - myGridState: Live game play state of your own battle grid
-   - opponentGridState: Live game play state of the opponents battle grid
-*/
+    - Parameters:
+    - xAxisLength: Battle grid length left side to right side as viewed from player holding iPhone
+    - yAxisLength: Battle grid length up and down as viewed from player holding iPhone
+    - zAxisLength: Battle grid length away and towards player as  iPhone Duo is folded
+    - myGridState: Live game play state of your own battle grid
+    - opponentGridState: Live game play state of the opponents battle grid
+ */
 struct GridAsset: Codable, Equatable {
     var xAxisLength = GRID_CONSTANTS.WIDTH
     var yAxisLength = GRID_CONSTANTS.HEIGHT
@@ -78,19 +73,13 @@ struct GridAsset: Codable, Equatable {
     // - A shot (x, y, z) reads gridState[z][y][x].
     // - GameState (Core/GameState.swift) owns the rules that change these cells.
     var myGridState = CellState.freshGrid()
-    
+
     // See Ship.swift for custom data type
-    var myShipLayout = [ShipAsset](
-        repeating: ShipAsset(),
-        count: GRID_CONSTANTS.MAX_NUMBER_OF_SHIPS
-    )
+    var myShipLayout = [ShipAsset](repeating: ShipAsset(), count: GRID_CONSTANTS.MAX_NUMBER_OF_SHIPS)
     var opponentGridState = CellState.freshGrid()
-    var opponentShipLayout = [ShipAsset](
-        repeating: ShipAsset(),
-        count: GRID_CONSTANTS.MAX_NUMBER_OF_SHIPS
-    )
-    
-    
+    var opponentShipLayout = [ShipAsset](repeating: ShipAsset(), count: GRID_CONSTANTS.MAX_NUMBER_OF_SHIPS)
+
+
     var description: String {
         """
         ⊞ Grid Info:

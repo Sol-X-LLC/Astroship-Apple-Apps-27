@@ -1,7 +1,6 @@
 //  OpponentTests.swift
 //
-//  SOFT-009 (skill levels, D-03), SOFT-018 (AiCarey and AiBlaze learn from the match history), SOFT-004 / SOFT-016
-//  (the on-device model opponent and its tested fallback), SOFT-012 (no opponent ever sees a hidden ship).
+//  SOFT-009 (skill levels, D-03), SOFT-018 (AiCarey and AiBlaze learn from the match history), SOFT-004 / SOFT-016 (the on-device model opponent and its tested fallback), SOFT-012 (no opponent ever sees a hidden ship).
 
 import XCTest
 @testable import Astroship_Apple_Apps
@@ -144,8 +143,7 @@ final class OpponentTests: XCTestCase {
         let bad = ["", "no idea", "1,2", "99,99,99", "-1,0,0", "0,0,0", "x,y,z", "14,0,0", "0,0,4"]
         for answer in bad {
             var random = SeededGenerator(seed: 5)
-            let shot = await LocalFoundationModelAI(suggester: FakeSuggester(answer: answer))
-                .chooseShot(on: game, firingAt: .opponent, using: &random)
+            let shot = await LocalFoundationModelAI(suggester: FakeSuggester(answer: answer)).chooseShot(on: game, firingAt: .opponent, using: &random)
             XCTAssertTrue(isUnknown(shot, on: game.opponentGrid), "'\(answer)' produced an illegal shot \(shot)")
         }
         var random = SeededGenerator(seed: 5)

@@ -3,9 +3,7 @@
 //  Created for Astroship (Sol-X LLC) on 2026-12-01
 //  For support email dev@astroship.store
 //
-//  Pure Swift. The two operations an online match needs that a solo match does not. In solo play one GameState
-//  knows both fleets. Online, each device knows only its own fleet; the other fleet is known only through the
-//  answers the other device gives (DECISIONS D-02).
+//  Pure Swift. The two operations an online match needs that a solo match does not. In solo play one GameState knows both fleets. Online, each device knows only its own fleet; the other fleet is known only through the answers the other device gives (DECISIONS D-02).
 
 import Foundation
 
@@ -20,8 +18,7 @@ extension GameState {
         currentTurn = firstTurn
     }
 
-    /// Records the answer to a shot I fired. Throws without changing anything when it is not my turn, the cell is
-    /// off the board or was already shot. The turn passes to the opponent unless I have won.
+    /// Records the answer to a shot I fired. Throws without changing anything when it is not my turn, the cell is off the board or was already shot. The turn passes to the opponent unless I have won.
     /// - Parameter defeated: the opponent said that was its last ship. The caller decides whether to believe it.
     mutating func recordMyShot(at point: GridPoint, outcome: ShotOutcome, defeated: Bool) throws {
         guard phase == .battle else { throw GameStateError.notInBattle }

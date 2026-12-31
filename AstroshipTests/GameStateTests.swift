@@ -1,7 +1,6 @@
 //  GameStateTests.swift
 //
-//  Tests for the pure rules in Core/GameState.swift: placement validation (SOFT-011, SOFT-013),
-//  firing, sinking, turn order and win detection. Part of the SYSA-001 test reports.
+//  Tests for the pure rules in Core/GameState.swift: placement validation (SOFT-011, SOFT-013), firing, sinking, turn order and win detection. Part of the SYSA-001 test reports.
 
 import XCTest
 @testable import Astroship_Apple_Apps
@@ -41,8 +40,7 @@ final class GameStateTests: XCTestCase {
     }
 
     func testZeroLengthShipCannotMakeTheGameUnwinnable() throws {
-        // Before the fix a length-0 ship was accepted; it has no cells, so it could never sink and the
-        // opponent's fleet could never be fully sunk.
+        // Before the fix a length-0 ship was accepted; it has no cells, so it could never sink and the opponent's fleet could never be fully sunk.
         var game = GameState()
         XCTAssertThrowsError(try game.placeShip(ship(length: 0), at: [], forOpponent: true))
         try game.placeShip(ship(length: 2), at: line(length: 2, y: 5))
@@ -70,8 +68,7 @@ final class GameStateTests: XCTestCase {
     func testBentAndDepthShapesAreAccepted() throws {
         var game = GameState()
         // A T: three across, two down from the middle.
-        let tShape = [GridPoint(x: 3, y: 0), GridPoint(x: 4, y: 0), GridPoint(x: 5, y: 0),
-                      GridPoint(x: 4, y: 1), GridPoint(x: 4, y: 2)]
+        let tShape = [GridPoint(x: 3, y: 0), GridPoint(x: 4, y: 0), GridPoint(x: 5, y: 0), GridPoint(x: 4, y: 1), GridPoint(x: 4, y: 2)]
         try game.placeShip(ship(length: 5), at: tShape)
         // A ship that runs into the screen.
         try game.placeShip(ship(length: 4), at: (0 ..< 4).map { GridPoint(x: 10, y: 5, z: $0) })

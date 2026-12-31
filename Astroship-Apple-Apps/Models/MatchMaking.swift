@@ -1,12 +1,6 @@
-// MatchMaking.swift — iOS/iPadOS 15+
-// Add alongside GameCenterSDK.swift in your app target.
-// Keep ContentView().gameCenterConnection() in MyApp.swift.
-// Place MatchMakingView() in your lobby after Game Center sign-in.
+// MatchMaking.swift — iOS/iPadOS 15+ Add alongside GameCenterSDK.swift in your app target. Keep ContentView().gameCenterConnection() in MyApp.swift. Place MatchMakingView() in your lobby after Game Center sign-in.
 //
-// This uses a live two-player GKMatch, not asynchronous turn-based matches.
-// Both devices must run compatible game versions with the same Game Center app.
-// Wire onDataReceived to your game model; validate every incoming move there.
-// Ship placement, turn ownership, move encoding, and game rules remain app logic.
+// This uses a live two-player GKMatch, not asynchronous turn-based matches. Both devices must run compatible game versions with the same Game Center app. Wire onDataReceived to your game model; validate every incoming move there. Ship placement, turn ownership, move encoding, and game rules remain app logic.
 
 //
 // Includes two-player matchmaking, a SwiftUI lobby, reliable data sending, and disconnect handling using Apple’s GameKit matchmaking.
@@ -18,8 +12,7 @@ import Combine
 import SwiftUI
 
 /** MatchMaking finds an opponent through Game Center, owns the live GKMatch, and delivers the peer's data. */
-@MainActor
-final class MatchMaking: NSObject, ObservableObject {
+@MainActor final class MatchMaking: NSObject, ObservableObject {
     static let shared = MatchMaking(backend: GameCenterBackends.forLaunch())
 
     @Published private(set) var match: GKMatch?
@@ -28,8 +21,7 @@ final class MatchMaking: NSObject, ObservableObject {
     @Published private(set) var errorMessage: String?
     @Published fileprivate var presentation: MatchMakingPresentation?
 
-    // Called on the main thread. Set before opening matchmaking so early
-    // messages are handled. Do not replace match.delegate; this object owns it.
+    // Called on the main thread. Set before opening matchmaking so early messages are handled. Do not replace match.delegate; this object owns it.
     var onDataReceived: ((Data, GKPlayer) -> Void)?
 
     var opponentName: String? { match?.players.first?.displayName }
@@ -65,8 +57,7 @@ final class MatchMaking: NSObject, ObservableObject {
         presentation = MatchMakingPresentation(controller: controller)
     }
 
-    /// Send your own encoded Battleship messages using reliable delivery.
-    /// Reliability does not validate moves or decide whose turn it is.
+    /// Send your own encoded Battleship messages using reliable delivery. Reliability does not validate moves or decide whose turn it is.
     func send(_ data: Data) throws {
         guard let match, isReady, backend.currentPlayer != nil else {
             throw ConnectionError.notConnected
@@ -97,9 +88,7 @@ final class MatchMaking: NSObject, ObservableObject {
     }
 
     private func refreshReadiness() {
-        isReady = backend.currentPlayer != nil
-            && match?.expectedPlayerCount == 0
-            && match?.players.count == 1
+        isReady = backend.currentPlayer != nil && match?.expectedPlayerCount == 0 && match?.players.count == 1
         statusMessage = isReady ? "Opponent connected. Ready to play!" : "Waiting for opponent…"
     }
 
@@ -124,9 +113,7 @@ extension MatchMaking: GKMatchmakerViewControllerDelegate {
     }
 
     /// GameKit callback: matchmaking failed.
-    nonisolated func matchmakerViewController(
-        _ viewController: GKMatchmakerViewController, didFailWithError error: Error
-    ) {
+    nonisolated func matchmakerViewController(_ viewController: GKMatchmakerViewController, didFailWithError error: Error) {
         DispatchQueue.main.async { [weak self] in
             self?.presentation = nil
             self?.report(error.localizedDescription)
@@ -134,9 +121,7 @@ extension MatchMaking: GKMatchmakerViewControllerDelegate {
     }
 
     /// GameKit callback: an opponent was found and the match is ready.
-    nonisolated func matchmakerViewController(
-        _ viewController: GKMatchmakerViewController, didFind match: GKMatch
-    ) {
+    nonisolated func matchmakerViewController(_ viewController: GKMatchmakerViewController, didFind match: GKMatch) {
         // GameKit does not mark GKMatch Sendable; it is only handed to the main actor, never used on two threads.
         nonisolated(unsafe) let found = match
         DispatchQueue.main.async { [weak self] in
@@ -193,8 +178,7 @@ fileprivate struct MatchMakingPresentation: Identifiable {
 }
 
 /** MatchMakingControllerView shows the GameKit matchmaking controller inside SwiftUI. */
-@MainActor
-fileprivate struct MatchMakingControllerView: View {
+@MainActor fileprivate struct MatchMakingControllerView: View {
     let controller: GKMatchmakerViewController
 
     var body: some View {
@@ -202,11 +186,8 @@ fileprivate struct MatchMakingControllerView: View {
     }
 }
 
-/** A ready-to-use lobby. Keep mounted during the match, or build your own UI
-    observing MatchMaking.shared and present its matchmaker from your lobby.
-*/
-@MainActor
-struct MatchMakingView: View {
+/** A ready-to-use lobby. Keep mounted during the match, or build your own UI observing MatchMaking.shared and present its matchmaker from your lobby. */
+@MainActor struct MatchMakingView: View {
     @ObservedObject private var gameCenter = GameCenterSDK.shared
     @ObservedObject private var matchmaking = MatchMaking.shared
 
@@ -220,18 +201,13 @@ struct MatchMakingView: View {
             if matchmaking.match != nil {
                 Button("Leave Match", role: .destructive) { matchmaking.leaveMatch() }
             } else {
-                Button("Find Opponent") { matchmaking.findOpponent() }
-                    .disabled(!gameCenter.isAuthenticated || matchmaking.presentation != nil)
+                Button("Find Opponent") { matchmaking.findOpponent() }.disabled(!gameCenter.isAuthenticated || matchmaking.presentation != nil)
             }
-        }
-        .padding()
-        .sheet(item: $matchmaking.presentation, onDismiss: {
+        }.padding().sheet(item: $matchmaking.presentation, onDismiss: {
             matchmaking.matchmakingDismissed()
         }) { presentation in
-            MatchMakingControllerView(controller: presentation.controller)
-                .interactiveDismissDisabled()
-        }
-        .onChange(of: gameCenter.isAuthenticated) { _, authenticated in
+            MatchMakingControllerView(controller: presentation.controller).interactiveDismissDisabled()
+        }.onChange(of: gameCenter.isAuthenticated) { _, authenticated in
             if !authenticated {
                 matchmaking.presentation = nil
                 matchmaking.leaveMatch()

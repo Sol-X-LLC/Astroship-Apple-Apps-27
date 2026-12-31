@@ -5,33 +5,24 @@
 //
 //  The one owner of the Game Center -> game wiring.
 //
-//  Before this file, GameCenterSDK and MatchMaking worked
-//  on their own but nothing connected them:
+//  Before this file, GameCenterSDK and MatchMaking worked on their own but nothing connected them:
 //  - GameCenterSDK authenticated the local player, and
-//  - MatchMaking could find an opponent and deliver Data,
-//  but MatchMaking.shared.onDataReceived was never set,
-//  so incoming moves were dropped, and MyApp never called
-//  .gameCenterConnection(), so auth never started.
+//  - MatchMaking could find an opponent and deliver Data, but MatchMaking.shared.onDataReceived was never set, so incoming moves were dropped, and MyApp never called .gameCenterConnection(), so auth never started.
 //
 //  GameSession is the single place that:
 //  1. sets onDataReceived exactly once (in init),
 //  2. decodes + validates every incoming move with MoveCodec,
 //  3. exposes sendShot/sendPing for the UI, and
-//  4. keeps a small log so two devices can prove the link
-//     works before any real game rules exist.
+//  4. keeps a small log so two devices can prove the link works before any real game rules exist.
 //
-//  It is deliberately NOT the game itself. The rules live in GameState
-//  and the online turn / commitment protocol lives in OnlineMatch; this
-//  file only starts an OnlineMatch for the connected opponent and hands
-//  it every validated AstroshipMessage (SOFT-003, INTE-012).
+//  It is deliberately NOT the game itself. The rules live in GameState and the online turn / commitment protocol lives in OnlineMatch; this file only starts an OnlineMatch for the connected opponent and hands it every validated AstroshipMessage (SOFT-003, INTE-012).
 
 import Combine
 import Foundation
 import GameKit
 import SwiftUI
 
-/** One received move, for the lobby debug log.
-*/
+/** One received move, for the lobby debug log. */
 struct ReceivedMessage: Identifiable {
     let id = UUID()
     let playerName: String
@@ -39,12 +30,10 @@ struct ReceivedMessage: Identifiable {
 }
 
 /** GameSession is the one owner of the Game Center to game wiring: it decodes every incoming move and hands it to the online match. */
-@MainActor
-final class GameSession: ObservableObject {
+@MainActor final class GameSession: ObservableObject {
     static let shared = GameSession()
 
-    // Ceiling on the debug log. A peer can send a message as fast as the network allows, so the log must not grow
-    // without bound: 200 entries is far more than a match needs (a match is at most 560 shots).
+    // Ceiling on the debug log. A peer can send a message as fast as the network allows, so the log must not grow without bound: 200 entries is far more than a match needs (a match is at most 560 shots).
     static let maxLoggedMessages = 200
 
     // Valid moves received from the opponent, newest last. Holds at most `maxLoggedMessages`.
@@ -57,9 +46,7 @@ final class GameSession: ObservableObject {
     @Published private(set) var online: OnlineMatch?
 
     private init() {
-        // MatchMaking calls this on the main thread, but the
-        // explicit @MainActor hop keeps this correct even if
-        // that ever changes, and in Swift 6 mode.
+        // MatchMaking calls this on the main thread, but the explicit @MainActor hop keeps this correct even if that ever changes, and in Swift 6 mode.
         MatchMaking.shared.onDataReceived = { [weak self] data, player in
             Task { @MainActor in
                 self?.handleIncoming(data, from: player)
@@ -67,8 +54,7 @@ final class GameSession: ObservableObject {
         }
     }
 
-    /// Send a shot at a cell. Validates the cell locally
-    /// before anything goes on the wire.
+    /// Send a shot at a cell. Validates the cell locally before anything goes on the wire.
     func sendShot(x: Int, y: Int, z: Int) {
         send(.shot(x: x, y: y, z: z))
     }
@@ -125,8 +111,7 @@ final class GameSession: ObservableObject {
 
     private func handleIncoming(_ data: Data, from player: GKPlayer) {
         do {
-            // Throws on a bad version or an out-of-bounds shot.
-            // Invalid moves are logged as errors and never applied.
+            // Throws on a bad version or an out-of-bounds shot. Invalid moves are logged as errors and never applied.
             let message = try MoveCodec.decode(data)
             log(message, from: player.displayName)
             online?.receive(message)

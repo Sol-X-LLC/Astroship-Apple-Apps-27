@@ -3,14 +3,11 @@
 //  Created for Astroship (Sol-X LLC) on 2026-12-01
 //  For support email dev@astroship.store
 //
-//  The on-device Apple Foundation Model opponent (SOFT-004, SOFT-016). It conforms to the same GameAI protocol
-//  as CrissCrossAI and is a drop-in replacement for it. No server is involved (SOFT-017).
+//  The on-device Apple Foundation Model opponent (SOFT-004, SOFT-016). It conforms to the same GameAI protocol as CrissCrossAI and is a drop-in replacement for it. No server is involved (SOFT-017).
 //
 //  - The model sees only what a human sees (hits, misses, sunk ships), never a hidden ship (SOFT-012).
 //  - Whatever the model answers is checked: a shot that is not on an unknown playable cell is thrown away.
-//  - When the model is not available (device not eligible, Apple Intelligence off, model still downloading,
-//    SDK without the framework) or its answer is unusable, the opponent plays one CrissCross shot instead.
-//    The fallback is what the unit tests exercise; the model call itself needs a device with the model.
+//  - When the model is not available (device not eligible, Apple Intelligence off, model still downloading, SDK without the framework) or its answer is unusable, the opponent plays one CrissCross shot instead. The fallback is what the unit tests exercise; the model call itself needs a device with the model.
 
 import Foundation
 // tvOS has no Foundation Models framework in its SDK: there the opponent is always the CrissCross fallback.
@@ -18,8 +15,7 @@ import Foundation
 import FoundationModels
 #endif
 
-/** Something that can answer a prompt with text: the system model on a device, or a fake in a test.
-*/
+/** Something that can answer a prompt with text: the system model on a device, or a fake in a test. */
 nonisolated protocol ShotSuggesting: Sendable {
     // True when the model can answer right now.
     var isAvailable: Bool { get }
@@ -27,8 +23,7 @@ nonisolated protocol ShotSuggesting: Sendable {
     func suggest(prompt: String) async throws -> String
 }
 
-/** The system language model. Unavailable (and never called) when the framework is missing from the SDK.
-*/
+/** The system language model. Unavailable (and never called) when the framework is missing from the SDK. */
 nonisolated struct SystemModelSuggester: ShotSuggesting {
     var isAvailable: Bool {
         #if canImport(FoundationModels) && !os(tvOS)
@@ -41,9 +36,7 @@ nonisolated struct SystemModelSuggester: ShotSuggesting {
     /// Asks the system model for one cell. Throws when the framework is missing from the SDK.
     func suggest(prompt: String) async throws -> String {
         #if canImport(FoundationModels) && !os(tvOS)
-        let session = LanguageModelSession(
-            instructions: "You play a 3D Battleship game. Answer with exactly one cell as three integers: x,y,z. Nothing else."
-        )
+        let session = LanguageModelSession(instructions: "You play a 3D Battleship game. Answer with exactly one cell as three integers: x,y,z. Nothing else.")
         return try await session.respond(to: prompt).content
         #else
         throw LocalModelError.frameworkMissing
@@ -57,7 +50,7 @@ nonisolated struct SystemModelSuggester: ShotSuggesting {
 
 /** LocalFoundationModelAI, the on-device model opponent.
     - `nextShot` (synchronous) always plays the CrissCross fallback; `chooseShot` (async) asks the model first.
-*/
+ */
 nonisolated struct LocalFoundationModelAI: GameAI {
     let name = "LocalFoundationModel"
     let suggester: any ShotSuggesting
@@ -68,23 +61,18 @@ nonisolated struct LocalFoundationModelAI: GameAI {
     }
 
     /// The synchronous shot: always the CrissCross fallback.
-    func nextShot(on game: GameState,
-                  firingAt side: Side,
-                  using random: inout SeededGenerator) -> GridPoint {
+    func nextShot(on game: GameState, firingAt side: Side, using random: inout SeededGenerator) -> GridPoint {
         fallback.nextShot(on: game, firingAt: side, using: &random)
     }
 
     /// The shot the model proposes when it is available and legal; otherwise the CrissCross fallback.
-    func chooseShot(on game: GameState,
-                    firingAt side: Side,
-                    using random: inout SeededGenerator) async -> GridPoint {
+    func chooseShot(on game: GameState, firingAt side: Side, using random: inout SeededGenerator) async -> GridPoint {
         guard suggester.isAvailable else {
             return fallback.nextShot(on: game, firingAt: side, using: &random)
         }
         do {
             let answer = try await suggester.suggest(prompt: Self.prompt(for: game, firingAt: side))
-            if let point = Self.parse(answer),
-               isUnknown(point, on: grid(of: game, side), depth: game.playableDepth) {
+            if let point = Self.parse(answer), isUnknown(point, on: grid(of: game, side), depth: game.playableDepth) {
                 return point
             }
         } catch {

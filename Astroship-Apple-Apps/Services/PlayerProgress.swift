@@ -3,45 +3,39 @@
 //  Created for Astroship (Sol-X LLC) on 2026-12-01
 //  For support email dev@astroship.store
 //
-//  Pure Swift. What the player has earned so far, kept on the device. Friend invites unlock on the first solo
-//  victory (SOFT-019, DECISIONS D-05) and stay unlocked.
+//  Pure Swift. What the player has earned so far, kept on the device. Friend invites unlock on the first solo victory (SOFT-019, DECISIONS D-05) and stay unlocked.
 
 import Foundation
 
 /** Progress that survives launches.
     - `friendInvitesUnlocked` flips to true on the first solo victory and never goes back, even if a later match is lost.
-*/
+ */
 nonisolated struct PlayerProgress: Codable, Equatable {
     private(set) var soloWins = 0
     private(set) var soloLosses = 0
     private(set) var friendInvitesUnlocked = false
 
     /// Records one finished solo match. Returns true when this match unlocked friend invites.
-    @discardableResult
-    mutating func recordSoloResult(_ outcome: MatchRecord.Outcome) -> Bool {
+    @discardableResult mutating func recordSoloResult(_ outcome: MatchRecord.Outcome) -> Bool {
         switch outcome {
-        case .win:
-            soloWins += 1
+        case .win: soloWins += 1
             if !friendInvitesUnlocked {
                 friendInvitesUnlocked = true
                 return true
             }
-        case .loss:
-            soloLosses += 1
+        case .loss: soloLosses += 1
         }
         return false
     }
 }
 
-/** Reads and writes PlayerProgress as JSON.
-*/
+/** Reads and writes PlayerProgress as JSON. */
 nonisolated struct PlayerProgressStore {
     let url: URL
 
     // <Application Support>/Astroship/progress.json
     static var standard: PlayerProgressStore {
-        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
-            ?? FileManager.default.temporaryDirectory
+        let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first ?? FileManager.default.temporaryDirectory
         return PlayerProgressStore(url: base.appendingPathComponent("Astroship/progress.json"))
     }
 

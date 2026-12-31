@@ -1,7 +1,6 @@
 //  SoloSettingsTests.swift
 //
-//  SOFT-009: skillLevel 0...10, default 5, 1 the minimum shown to the player, and the setup shows the
-//  strategy name and skill level. SOFT-025: the basic AIs are not gated.
+//  SOFT-009: skillLevel 0...10, default 5, 1 the minimum shown to the player, and the setup shows the strategy name and skill level. SOFT-025: the basic AIs are not gated.
 
 import XCTest
 @testable import Astroship_Apple_Apps

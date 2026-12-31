@@ -1,15 +1,12 @@
 //  OnlineMatchTests.swift
 //
-//  SOFT-003 / INTE-012: a whole online match between two OnlineMatch objects joined by an in-memory wire, using the
-//  hidden-information protocol of D-02 (commitment, owner-answered shots, reveal and verification). Plus the
-//  cheats the protocol must catch.
+//  SOFT-003 / INTE-012: a whole online match between two OnlineMatch objects joined by an in-memory wire, using the hidden-information protocol of D-02 (commitment, owner-answered shots, reveal and verification). Plus the cheats the protocol must catch.
 
 import XCTest
 @testable import Astroship_Apple_Apps
 
 /// Two queues standing in for the Game Center connection. Delivery is ordered, like a reliable GKMatch.
-@MainActor
-private final class Wire {
+@MainActor private final class Wire {
     var a: OnlineMatch!
     var b: OnlineMatch!
     private var toA: [AstroshipMessage] = []
@@ -64,8 +61,7 @@ private final class Wire {
     }
 }
 
-@MainActor
-final class OnlineMatchTests: XCTestCase {
+@MainActor final class OnlineMatchTests: XCTestCase {
 
     func testCommitmentsGoOutBeforeTheFirstShotAndTheSmallerIDFiresFirst() {
         let wire = Wire()
@@ -249,22 +245,11 @@ final class OnlineMatchTests: XCTestCase {
     func testVersionTwoMessagesRoundTripAndAreBoundsChecked() throws {
         let hash = String(repeating: "0", count: 64)
         let ships = [ShipReveal(length: 2, shape: "I", cells: [GridPoint(x: 0, y: 0), GridPoint(x: 1, y: 0)])]
-        let messages: [AstroshipMessage] = [
-            .commit(hash),
-            .shotResult(x: 3, y: 2, z: 1, outcome: .sunk, defeated: false),
-            .reveal(ships: ships, nonce: String(repeating: "f", count: 32)),
-        ]
+        let messages: [AstroshipMessage] = [.commit(hash),.shotResult(x: 3, y: 2, z: 1, outcome: .sunk, defeated: false),.reveal(ships: ships, nonce: String(repeating: "f", count: 32)),]
         for message in messages {
             XCTAssertEqual(try MoveCodec.decode(MoveCodec.encode(message)), message)
         }
-        for bad: AstroshipMessage in [
-            .commit("xyz"),
-            .commit(String(repeating: "A", count: 64)),
-            .shotResult(x: 14, y: 0, z: 0, outcome: .miss, defeated: false),
-            .reveal(ships: ships, nonce: "zz"),
-            .reveal(ships: [ShipReveal(length: 2, shape: "I", cells: [GridPoint(x: 99, y: 0)])], nonce: String(repeating: "f", count: 32)),
-            .reveal(ships: Array(repeating: ships[0], count: 8), nonce: String(repeating: "f", count: 32)),
-        ] {
+        for bad: AstroshipMessage in [.commit("xyz"),.commit(String(repeating: "A", count: 64)),.shotResult(x: 14, y: 0, z: 0, outcome: .miss, defeated: false),.reveal(ships: ships, nonce: "zz"),.reveal(ships: [ShipReveal(length: 2, shape: "I", cells: [GridPoint(x: 99, y: 0)])], nonce: String(repeating: "f", count: 32)),.reveal(ships: Array(repeating: ships[0], count: 8), nonce: String(repeating: "f", count: 32)),] {
             XCTAssertThrowsError(try MoveCodec.decode(MoveCodec.encode(bad)), "accepted \(bad.label)")
         }
     }

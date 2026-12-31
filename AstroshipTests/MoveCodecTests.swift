@@ -1,7 +1,6 @@
 //  MoveCodecTests.swift
 //
-//  The wire format never trusts a peer: wrong version, out-of-bounds shots and malformed data are all
-//  rejected (architecture doc Decision 1 and 2). Also the bounded debug log in GameSession.
+//  The wire format never trusts a peer: wrong version, out-of-bounds shots and malformed data are all rejected (architecture doc Decision 1 and 2). Also the bounded debug log in GameSession.
 
 import XCTest
 @testable import Astroship_Apple_Apps
@@ -40,8 +39,7 @@ final class MoveCodecTests: XCTestCase {
         }
     }
 
-    @MainActor
-    func testGameSessionLogIsBoundedSoAPeerCannotGrowItWithoutLimit() {
+    @MainActor func testGameSessionLogIsBoundedSoAPeerCannotGrowItWithoutLimit() {
         let session = GameSession.shared
         for index in 0 ..< (GameSession.maxLoggedMessages + 150) {
             session.log(.shot(x: index % 14, y: 0, z: 0), from: "peer")
