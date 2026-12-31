@@ -45,6 +45,24 @@ final class AccessibilityTests: XCTestCase {
         }
     }
 
+    func testFogCloudPuffsAreDeterministicAndCrossCellBoundaries() {
+        // Fog renders as a cloud, not the letter "F": puffs are wider than a
+        // cell (so they bleed between cells) and identical on every redraw.
+        let points = [GridPoint(x: 0, y: 0, z: 0), GridPoint(x: 7, y: 5, z: 0), GridPoint(x: 13, y: 9, z: 0)]
+        let cell: CGFloat = 30
+        let puffs = FogCloudView.puffs(for: points, cell: cell, spacing: BoardView.spacing)
+        XCTAssertEqual(puffs.count, points.count * FogCloudView.puffsPerCell)
+        XCTAssertEqual(puffs, FogCloudView.puffs(for: points, cell: cell, spacing: BoardView.spacing),
+                       "the cloud must not rearrange between redraws")
+        for puff in puffs {
+            XCTAssertGreaterThan(puff.size.width, cell, "a puff must spill across a cell boundary")
+            XCTAssertGreaterThan(puff.opacity, 0)
+            XCTAssertLessThan(puff.opacity, 0.5, "fog stays translucent so markers under it remain readable")
+        }
+        XCTAssertTrue(FogCloudView.puffs(for: [], cell: cell, spacing: BoardView.spacing).isEmpty,
+                      "no fog cells, no cloud")
+    }
+
     func testAnUnhitShipLooksLikeFogOnTheEnemyGrid() {
         XCTAssertEqual(CellState.ship.asSeenOnEnemyGrid, .fog)
         for state in CellState.allCases where state != .ship {
