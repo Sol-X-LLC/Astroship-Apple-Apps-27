@@ -12,14 +12,15 @@ import SwiftUI
 /** PlacementView lets the player place the seven ships by hand, or take a random fleet. */
 struct PlacementView: View {
     @State private var model: PlacementModel
-    @State private var layer = 0
     @State private var aim: GridPoint?
     @State private var message = "Aim, then lift to place the ship."
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     let onDone: ([PlacedShipPlan]) -> Void
 
-    init(playableDepth: Int = GRID_CONSTANTS.DEPTH, onDone: @escaping ([PlacedShipPlan]) -> Void) {
+    // 2D only for release: placement defaults to the single flat layer and shows no layer picker.
+    // TODO: Add connection to 3D UI elements for v2027.3
+    init(playableDepth: Int = GRID_CONSTANTS.ONLY_2D_DEPTH, onDone: @escaping ([PlacedShipPlan]) -> Void) {
         _model = State(initialValue: PlacementModel(playableDepth: playableDepth))
         self.onDone = onDone
     }
@@ -41,15 +42,6 @@ struct PlacementView: View {
                 .multilineTextAlignment(.center)
                 .accessibilityIdentifier("placementMessage")
 
-            if model.game.playableDepth > 1 {
-                Picker("Layer", selection: $layer) {
-                    ForEach(0 ..< model.game.playableDepth, id: \.self) { Text("Layer \($0 + 1)").tag($0) }
-                }
-                .pickerStyle(.segmented)
-                .a11y(.layerPicker)
-                .padding(.horizontal)
-            }
-
             if model.shapes.count > 1 {
                 Picker("Shape", selection: Binding(get: { model.shape }, set: { model.select($0) })) {
                     ForEach(model.shapes, id: \.self) { Text($0.rawValue).tag($0) }
@@ -64,7 +56,7 @@ struct PlacementView: View {
                 BoardView(
                     title: "My Fleet",
                     grid: model.game.myGrid,
-                    layer: layer,
+                    layer: GRID_CONSTANTS.ONLY_2D,
                     hidesShips: false,
                     cell: cell,
                     onTap: { place(at: $0) },

@@ -12,9 +12,11 @@ import SwiftUI
 /** Each interactive control, with what VoiceOver says for it and what activating it does.
     - Labels are short names; hints say what happens. A hint never repeats the label.
 */
+// The 2D-only toggle and layer picker were removed for the 2D-only release, so their entries are gone too.
+// TODO: Add connection to 3D UI elements for v2027.3
 enum A11yControl: CaseIterable {
     case playSolo, resumeMatch, findOpponent, leaveMatch, tryAgain, inviteFriend
-    case startOnline, startMatch, skillLevel, opponentPicker, only2DToggle, layerPicker
+    case startOnline, startMatch, skillLevel, opponentPicker
     case shuffleFleet, placeByHand, startBattle, playAgain, surrender
     case shapePicker, rotateShip, undoPlacement, randomPlacement, donePlacement
     case commentField, matchHistory, loadSampleHistory, exportEnergyLog, closeSheet
@@ -31,8 +33,6 @@ enum A11yControl: CaseIterable {
         case .startMatch: "Start Match"
         case .skillLevel: "Skill level"
         case .opponentPicker: "Opponent"
-        case .only2DToggle: "2D only"
-        case .layerPicker: "Layer"
         case .shuffleFleet: "Shuffle Fleet"
         case .placeByHand: "Place by hand"
         case .startBattle: "Start Battle"
@@ -63,8 +63,6 @@ enum A11yControl: CaseIterable {
         case .startMatch: "Starts a solo match with these settings."
         case .skillLevel: "Swipe up or down to change how well the computer plays, from 1 to 10."
         case .opponentPicker: "Chooses who plays the computer side."
-        case .only2DToggle: "Plays on a single flat layer instead of four."
-        case .layerPicker: "Chooses which of the four depth layers is shown."
         case .shuffleFleet: "Places a new random fleet for both sides."
         case .placeByHand: "Lets you choose where each of your seven ships goes."
         case .startBattle: "Ends placement and begins firing."

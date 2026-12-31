@@ -14,7 +14,6 @@ import SwiftUI
 /** SoloBattleView is the solo match screen: placement, then firing at the computer. */
 struct SoloBattleView: View {
     @StateObject private var match: SoloMatch
-    @State private var layer = 0
     @State private var showsPlacement = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.horizontalSizeClass) private var sizeClass
@@ -53,15 +52,6 @@ struct SoloBattleView: View {
                 .multilineTextAlignment(.center)
                 .padding(.horizontal)
                 .accessibilityIdentifier("soloEvent")
-
-            if match.settings.playableDepth > 1 {
-                Picker("Layer", selection: $layer) {
-                    ForEach(0 ..< match.settings.playableDepth, id: \.self) { Text("Layer \($0 + 1)").tag($0) }
-                }
-                .pickerStyle(.segmented)
-                .a11y(.layerPicker)
-                .padding(.horizontal)
-            }
 
             GeometryReader { proxy in
                 boards(in: proxy.size)
@@ -114,6 +104,8 @@ struct SoloBattleView: View {
         }
     }
 
+    // 2D only for release: both panes always draw layer 0; there is no layer picker.
+    // TODO: Add connection to 3D UI elements for v2027.3
     // Two panes: side by side when the space allows, stacked otherwise (INTE-008, D-06).
     // Each pane's cell size is measured from the space it really gets.
     @ViewBuilder
@@ -127,11 +119,11 @@ struct SoloBattleView: View {
         let cell = BoardView.cellSize(fitting: pane)
         let layout = sideBySide ? AnyLayout(HStackLayout(spacing: gap)) : AnyLayout(VStackLayout(spacing: gap))
         layout {
-            BoardView(title: "My Fleet", grid: match.game.myGrid, layer: layer, hidesShips: false, cell: cell, ships: match.game.myShips)
+            BoardView(title: "My Fleet", grid: match.game.myGrid, layer: GRID_CONSTANTS.ONLY_2D, hidesShips: false, cell: cell, ships: match.game.myShips)
             BoardView(
                 title: "Hunt",
                 grid: match.game.opponentGrid,
-                layer: layer,
+                layer: GRID_CONSTANTS.ONLY_2D,
                 hidesShips: true,
                 cell: cell,
                 onTap: match.game.phase == .battle && match.game.currentTurn == .me ? { match.playerFire(at: $0) } : nil

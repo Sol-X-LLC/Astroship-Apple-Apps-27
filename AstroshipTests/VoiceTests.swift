@@ -114,7 +114,7 @@ final class VoiceMatchTests: XCTestCase {
         XCTAssertEqual(match.game.phase, .battle)
 
         var fire = FireAtCellIntent()
-        fire.row = 2; fire.column = 5; fire.layer = 1
+        fire.row = 2; fire.column = 5
         _ = try await fire.perform()
         XCTAssertEqual(match.playerShots, 1)
         XCTAssertNotEqual(match.game.opponentGrid[0][1][4], .fog, "row 2 column 5 is (4, 1, 0)")
@@ -124,7 +124,7 @@ final class VoiceMatchTests: XCTestCase {
         var start = StartSoloMatchIntent()
         start.skillLevel = 99
         _ = try await start.perform()
-        XCTAssertEqual(session.requestedSettings, SoloSettings.forPlayer(skillLevel: 10), "out-of-range levels are clamped")
+        XCTAssertEqual(session.requestedSettings, SoloSettings.forPlayer(skillLevel: 10, only2D: true), "out-of-range levels are clamped and the match is 2D only")
     }
 
     func testIntentsWithoutAMatchOnScreenExplainInsteadOfCrashing() {
