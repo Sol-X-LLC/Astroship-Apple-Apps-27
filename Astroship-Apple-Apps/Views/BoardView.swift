@@ -35,6 +35,10 @@ struct BoardView: View {
     var onAim: ((GridPoint?) -> Void)?
     // Cells to outline (the ship being placed). Only those on `layer` are drawn.
     var highlight: Set<GridPoint> = []
+    // The fleet to draw with the Ember ship skin (ShipSkins/Ember sprites).
+    // Only drawn when `hidesShips` is false: an opponent's unhit ships stay fog,
+    // so the skin never leaks hidden information. Empty keeps the plain outline.
+    var ships: [PlacedShip] = []
 
     static let spacing: CGFloat = 2
 
@@ -64,14 +68,25 @@ struct BoardView: View {
     }
 
     // The grid of cells with the shared touch / Pencil / pointer input on top.
+    // The Ember sprites sit over the cells (decoration only, no hit testing) and
+    // the hit markers are redrawn above them, so a hit stays readable on a hull.
     private var cells: some View {
-        VStack(spacing: Self.spacing) {
-            ForEach(0 ..< GRID_CONSTANTS.HEIGHT, id: \.self) { y in
-                HStack(spacing: Self.spacing) {
-                    ForEach(0 ..< GRID_CONSTANTS.WIDTH, id: \.self) { x in
-                        cellView(GridPoint(x: x, y: y, z: layer))
+        ZStack(alignment: .topLeading) {
+            VStack(spacing: Self.spacing) {
+                ForEach(0 ..< GRID_CONSTANTS.HEIGHT, id: \.self) { y in
+                    HStack(spacing: Self.spacing) {
+                        ForEach(0 ..< GRID_CONSTANTS.WIDTH, id: \.self) { x in
+                            cellView(GridPoint(x: x, y: y, z: layer))
+                        }
                     }
                 }
+            }
+            if !hidesShips {
+                ForEach(Array(ships.enumerated()), id: \.offset) { index, ship in
+                    EmberShipSprite(ship: ship, rank: EmberShipSkin.ranks(of: ships)[index],
+                                    layer: layer, cell: cell, spacing: Self.spacing)
+                }
+                hitMarkers
             }
         }
         #if !os(tvOS)
@@ -96,6 +111,24 @@ struct BoardView: View {
             }
         }
         #endif
+    }
+
+    // An X over every hit cell on this layer, drawn above the ship sprites.
+    private var hitMarkers: some View {
+        ForEach(0 ..< GRID_CONSTANTS.HEIGHT, id: \.self) { y in
+            ForEach(0 ..< GRID_CONSTANTS.WIDTH, id: \.self) { x in
+                if state(at: GridPoint(x: x, y: y, z: layer)) == .hit {
+                    Image(systemName: "xmark")
+                        .font(.system(size: cell * 0.6, weight: .bold))
+                        .foregroundStyle(.orange)
+                        .frame(width: cell, height: cell)
+                        .offset(x: CGFloat(x) * (cell + Self.spacing),
+                                y: CGFloat(y) * (cell + Self.spacing))
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                }
+            }
+        }
     }
 
     private func updateAim(_ point: GridPoint?) {
@@ -125,7 +158,8 @@ struct BoardView: View {
             highContrast: contrast == .increased,
             textScale: textScale,
             isAimed: aimed == point && accepts(point),
-            isHighlighted: highlight.contains(point)
+            isHighlighted: highlight.contains(point),
+            showsShipOutline: ships.isEmpty || hidesShips
         )
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(state.label(at: point))
@@ -158,6 +192,8 @@ struct CellView: View {
     var isAimed = false
     // The cell belongs to the ship being placed.
     var isHighlighted = false
+    // False when an Ember sprite is drawn over the ship, replacing the outline.
+    var showsShipOutline = true
 
     var body: some View {
         ZStack {
@@ -166,8 +202,8 @@ struct CellView: View {
             RoundedRectangle(cornerRadius: 2)
                 .stroke(Color.white.opacity(highContrast ? 0.9 : 0.5), lineWidth: highContrast ? 2 : 1)
             switch state {
-            case .ship:
-                // INTE-003: a ship is an outline shape.
+            case .ship where showsShipOutline:
+                // INTE-003: a ship is an outline shape (or its Ember sprite).
                 RoundedRectangle(cornerRadius: 3)
                     .stroke(Color.cyan, lineWidth: 2)
                     .padding(size * 0.15)
