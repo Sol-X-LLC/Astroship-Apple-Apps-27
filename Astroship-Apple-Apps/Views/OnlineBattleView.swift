@@ -40,7 +40,6 @@ struct OnlineBattleView: View {
 private struct OnlineMatchContent: View {
     @ObservedObject var online: OnlineMatch
     let onLeave: () -> Void
-    @State private var layer = 0
     @Environment(\.horizontalSizeClass) private var sizeClass
 
     var body: some View {
@@ -55,13 +54,6 @@ private struct OnlineMatchContent: View {
             if online.stage == .placing {
                 PlacementView { online.commit(fleet: $0) }
             } else {
-                Picker("Layer", selection: $layer) {
-                    ForEach(0 ..< online.game.playableDepth, id: \.self) { Text("Layer \($0 + 1)").tag($0) }
-                }
-                .pickerStyle(.segmented)
-                .a11y(.layerPicker)
-                .padding(.horizontal)
-
                 GeometryReader { proxy in
                     boards(in: proxy.size)
                         .frame(width: proxy.size.width, height: proxy.size.height)
@@ -89,6 +81,8 @@ private struct OnlineMatchContent: View {
         }
     }
 
+    // 2D only for release: both boards always draw layer 0; there is no layer picker.
+    // TODO: Add connection to 3D UI elements for v2027.3
     @ViewBuilder
     private func boards(in size: CGSize) -> some View {
         let gap: CGFloat = 12
@@ -99,11 +93,11 @@ private struct OnlineMatchContent: View {
         let cell = BoardView.cellSize(fitting: pane)
         let layout = sideBySide ? AnyLayout(HStackLayout(spacing: gap)) : AnyLayout(VStackLayout(spacing: gap))
         layout {
-            BoardView(title: "My Fleet", grid: online.game.myGrid, layer: layer, hidesShips: false, cell: cell, ships: online.game.myShips)
+            BoardView(title: "My Fleet", grid: online.game.myGrid, layer: GRID_CONSTANTS.ONLY_2D, hidesShips: false, cell: cell, ships: online.game.myShips)
             BoardView(
                 title: "Hunt",
                 grid: online.game.opponentGrid,
-                layer: layer,
+                layer: GRID_CONSTANTS.ONLY_2D,
                 hidesShips: true,
                 cell: cell,
                 onTap: online.stage == .battle && online.game.currentTurn == .me ? { online.fire(at: $0) } : nil

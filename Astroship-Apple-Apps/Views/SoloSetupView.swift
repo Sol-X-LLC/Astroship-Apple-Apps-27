@@ -3,23 +3,25 @@
 //  Created for Astroship (Sol-X LLC) on 2026-12-01
 //  For support email dev@astroship.store
 //
-//  Solo setup (SOFT-009): the player picks a skill level from 1 to 10 (default 5), an opponent (skill level, AiCarey,
-//  AiBlaze or the on-device model), and 2D-only play (SOFT-023). The screen shows the chosen strategy name and skill
-//  level before the match starts. Basic AI is free (SOFT-025).
+//  Solo setup (SOFT-009): the player picks a skill level from 1 to 10 (default 5) and an opponent (skill level,
+//  AiCarey, AiBlaze or the on-device model). Astroship is 2D only for release, so there is no 2D/3D choice here;
+//  every solo match starts with only2D set (SOFT-023). The screen shows the chosen strategy name and skill level
+//  before the match starts. Basic AI is free (SOFT-025).
 
 import SwiftUI
 
-/** SoloSetupView lets the player choose the opponent, skill level and 2D-only play before a solo match. */
+/** SoloSetupView lets the player choose the opponent and skill level before a solo match. */
 struct SoloSetupView: View {
     @State private var skillLevel = Double(SoloSettings.defaultSkillLevel)
     @State private var opponent = OpponentChoice.bySkillLevel
-    @State private var only2D = false
     @State private var history = MatchHistory()
     @State private var progress = PlayerProgress()
     @State private var problem: String?
 
+    // 2D only for release: no toggle is shown and every match is flat (layer 0).
+    // TODO: Add connection to 3D UI elements for v2027.3
     private var settings: SoloSettings {
-        .forPlayer(skillLevel: Int(skillLevel), opponent: opponent, only2D: only2D)
+        .forPlayer(skillLevel: Int(skillLevel), opponent: opponent, only2D: true)
     }
 
     var body: some View {
@@ -47,8 +49,6 @@ struct SoloSetupView: View {
                 .accessibilityValue("\(settings.skillLevel) of \(SoloSettings.skillRange.upperBound)")
                 .accessibilityHint(A11yControl.skillLevel.hint)
                 #endif
-                Toggle("2D only", isOn: $only2D)
-                    .a11y(.only2DToggle)
             }
 
             Section {

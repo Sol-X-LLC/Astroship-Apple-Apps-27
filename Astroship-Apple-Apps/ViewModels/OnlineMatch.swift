@@ -67,12 +67,15 @@ final class OnlineMatch: ObservableObject {
     private var peerLost = false
     private var iLost = false
 
+    // 2D only for release: an online match defaults to the single flat layer. The 3D back end stays in
+    // GameState and friends; passing GRID_CONSTANTS.DEPTH here is how it comes back.
+    // TODO: Add connection to 3D UI elements for v2027.3
     // - Parameters:
     //   - send: puts one message on the wire (the Game Center transport in the app, a stub in a test).
     //   - nonce: the secret behind my commitment; random by default.
     init(localPlayerID: String,
          opponentPlayerID: String,
-         playableDepth: Int = GRID_CONSTANTS.DEPTH,
+         playableDepth: Int = GRID_CONSTANTS.ONLY_2D_DEPTH,
          nonce: String? = nil,
          send: @escaping (AstroshipMessage) throws -> Void) {
         self.localPlayerID = localPlayerID
