@@ -12,7 +12,6 @@ struct PlacementView: View {
     @State private var model: PlacementModel
     @State private var aim: GridPoint?
     @State private var message = "Aim, then lift to place the ship."
-    @Environment(\.horizontalSizeClass) private var sizeClass
 
     let onDone: ([PlacedShipPlan]) -> Void
 
@@ -40,9 +39,12 @@ struct PlacementView: View {
             }
 
             GeometryReader { proxy in
-                let cell = BoardView.cellSize(fitting: CGSize(width: proxy.size.width, height: proxy.size.height - 28))
-                BoardView(title: "My Fleet", grid: model.game.myGrid, layer: GRID_CONSTANTS.ONLY_2D, hidesShips: false, cell: cell, onTap: { place(at: $0) }, tapsAnyCell: true, onAim: { aim = $0 }, highlight: preview, ships: model.game.myShips).frame(width: proxy.size.width, height: proxy.size.height)
-            }.padding(.horizontal)
+                let cell = BoardView.cellSize(fitting: CGSize(width: proxy.size.width, height: max(0, proxy.size.height - BoardView.titleHeight)))
+                let board = BoardGeometry.boardSize(cell: cell, spacing: BoardView.spacing)
+                let content = CGSize(width: board.width, height: board.height + BoardView.titleHeight)
+                let origin = BoardGeometry.centeredOrigin(container: proxy.size, content: content)
+                BoardView(title: "My Fleet", grid: model.game.myGrid, layer: GRID_CONSTANTS.ONLY_2D, hidesShips: false, cell: cell, onTap: { place(at: $0) }, tapsAnyCell: true, onAim: { aim = $0 }, highlight: preview, ships: model.game.myShips).offset(x: origin.x, y: origin.y).opacity(BoardGeometry.isUsable(container: proxy.size) ? 1 : 0)
+            }.padding(.horizontal).transaction { transaction in transaction.animation = nil }
 
             HStack {
                 Button("Rotate") { model.rotate(); message = "Rotated. Orientation \(model.orientationIndex + 1) of \(model.orientations.count)." }.a11y(.rotateShip).disabled(model.isComplete)

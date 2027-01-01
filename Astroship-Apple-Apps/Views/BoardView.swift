@@ -35,6 +35,8 @@ struct BoardView: View {
     var ships: [PlacedShip] = []
 
     static let spacing: CGFloat = 2
+    // Reserved height for the title plus the gap under it, shared by every caller that budgets space for a board, so the reservation always matches what BoardView actually draws (a hard-coded guess in each caller is how the grids drifted off-centre).
+    static let titleHeight: CGFloat = 34
 
     @Environment(\.colorSchemeContrast) private var contrast
     @ScaledMetric(relativeTo: .body) private var textScale: CGFloat = 1
@@ -42,18 +44,17 @@ struct BoardView: View {
 
     /// The largest whole-point cell for which 14 columns by 10 rows fit inside `size`. Measured, not negotiated: nothing relies on `.aspectRatio`, so the grid cannot overflow the safe area on the Duo's narrower outer screen (INTE-008).
     static func cellSize(fitting size: CGSize) -> CGFloat {
-        let columns = CGFloat(GRID_CONSTANTS.WIDTH)
-        let rows = CGFloat(GRID_CONSTANTS.HEIGHT)
-        let byWidth = (size.width - (columns - 1) * spacing) / columns
-        let byHeight = (size.height - (rows - 1) * spacing) / rows
-        return max(1, floor(min(byWidth, byHeight)))
+        BoardGeometry.cellSize(fitting: size, spacing: spacing)
     }
 
+    // The exact rectangle the grid occupies, so the title, the cells and every overlay agree on one width and the board can be centred as a single rigid block.
+    var boardSize: CGSize { BoardGeometry.boardSize(cell: cell, spacing: Self.spacing) }
+
     var body: some View {
-        VStack(spacing: 6) {
-            Text(title).font(.headline).foregroundStyle(.white).accessibilityAddTraits(.isHeader)
-            cells
-        }
+        VStack(alignment: .center, spacing: 6) {
+            Text(title).font(.headline).foregroundStyle(.white).lineLimit(1).frame(width: boardSize.width, height: Self.titleHeight - 6, alignment: .center).accessibilityAddTraits(.isHeader)
+            cells.frame(width: boardSize.width, height: boardSize.height, alignment: .topLeading)
+        }.frame(width: boardSize.width, height: boardSize.height + Self.titleHeight, alignment: .top)
     }
 
     // The grid of cells with the shared touch / Pencil / pointer input on top. The Ember sprites sit over the cells (decoration only, no hit testing) and the hit markers are redrawn above them, so a hit stays readable on a hull. Cells on this layer that read as fog (an opponent's unhit ship included).
@@ -206,9 +207,7 @@ struct FogCloudView: View {
 
     static let puffsPerCell = 3
 
-    private var boardSize: CGSize {
-        CGSize(width: CGFloat(GRID_CONSTANTS.WIDTH) * cell + CGFloat(GRID_CONSTANTS.WIDTH - 1) * spacing, height: CGFloat(GRID_CONSTANTS.HEIGHT) * cell + CGFloat(GRID_CONSTANTS.HEIGHT - 1) * spacing)
-    }
+    private var boardSize: CGSize { BoardGeometry.boardSize(cell: cell, spacing: spacing) }
 
     var body: some View {
         Canvas { context, _ in
@@ -246,5 +245,45 @@ struct FogCloudView: View {
         hash &*= 1_274_126_177
         hash ^= hash >> 16
         return Double(hash % 10_000) / 10_000
+    }
+}
+
+
+/** The two battle boards (my fleet and the hunt grid) laid out as one centred block.
+
+    This owns all of the geometry that used to be duplicated, with slightly different constants, in the solo and online screens: one GeometryReader, one arrangement decision with hysteresis so a rotation rearranges at most once, one cell size shared by both boards, and the pair centred in whatever space is left after the whole-point cell size leaves its few points of slack. Layout changes from rotation or resizing are never animated, and nothing is drawn until the container reports a usable size, so there is no tiny off-centre grid on the first pass after loading. The container is the safe-area-respecting space the parent gives it; this view never reaches outside it.
+ */
+struct BattleBoardsView: View {
+    let myGrid: [[[CellState]]]
+    let opponentGrid: [[[CellState]]]
+    var ships: [PlacedShip] = []
+    var onTap: ((GridPoint) -> Void)?
+    @Environment(\.horizontalSizeClass) private var sizeClass
+    @State private var arrangement: BoardGeometry.Arrangement?
+
+    private static let gap: CGFloat = 12
+
+    var body: some View {
+        GeometryReader { proxy in
+            let size = proxy.size
+            let current = BoardGeometry.arrangement(size: size, horizontalCompact: sizeClass == .compact, current: arrangement)
+            let pane = BoardGeometry.paneSize(container: size, arrangement: current, gap: Self.gap, titleHeight: BoardView.titleHeight)
+            let cell = BoardView.cellSize(fitting: pane)
+            let board = BoardGeometry.boardSize(cell: cell, spacing: BoardView.spacing)
+            let content = current == .sideBySide ? CGSize(width: board.width * 2 + Self.gap, height: board.height + BoardView.titleHeight) : CGSize(width: board.width, height: (board.height + BoardView.titleHeight) * 2 + Self.gap)
+            let origin = BoardGeometry.centeredOrigin(container: size, content: content)
+            Group {
+                if current == .sideBySide {
+                    HStack(alignment: .top, spacing: Self.gap) { boards(cell: cell) }
+                } else {
+                    VStack(alignment: .center, spacing: Self.gap) { boards(cell: cell) }
+                }
+            }.frame(width: content.width, height: content.height, alignment: .topLeading).offset(x: origin.x, y: origin.y).opacity(BoardGeometry.isUsable(container: size) ? 1 : 0).onChange(of: size) { _, newSize in arrangement = BoardGeometry.arrangement(size: newSize, horizontalCompact: sizeClass == .compact, current: arrangement) }
+        }.transaction { transaction in transaction.animation = nil }
+    }
+
+    @ViewBuilder private func boards(cell: CGFloat) -> some View {
+        BoardView(title: "My Fleet", grid: myGrid, layer: GRID_CONSTANTS.ONLY_2D, hidesShips: false, cell: cell, ships: ships)
+        BoardView(title: "Hunt", grid: opponentGrid, layer: GRID_CONSTANTS.ONLY_2D, hidesShips: true, cell: cell, onTap: onTap)
     }
 }

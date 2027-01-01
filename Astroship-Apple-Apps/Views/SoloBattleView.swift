@@ -13,7 +13,6 @@ struct SoloBattleView: View {
     @StateObject private var match: SoloMatch
     @State private var showsPlacement = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.horizontalSizeClass) private var sizeClass
     @Environment(\.scenePhase) private var scenePhase
     @ObservedObject private var thermal = ThermalMonitor.shared
 
@@ -37,9 +36,7 @@ struct SoloBattleView: View {
         VStack(spacing: 8) {
             Text(match.lastEvent).font(.callout).foregroundStyle(.white).multilineTextAlignment(.center).padding(.horizontal).accessibilityIdentifier("soloEvent")
 
-            GeometryReader { proxy in
-                boards(in: proxy.size).frame(width: proxy.size.width, height: proxy.size.height)
-            }.padding(.horizontal)
+            BattleBoardsView(myGrid: match.game.myGrid, opponentGrid: match.game.opponentGrid, ships: match.game.myShips, onTap: match.game.phase == .battle && match.game.currentTurn == .me ? { match.playerFire(at: $0) } : nil).padding(.horizontal)
 
             controls
         }.padding(.vertical, 8).frame(maxWidth: .infinity, maxHeight: .infinity).starryScreen().navigationTitle("Solo")
@@ -75,22 +72,8 @@ struct SoloBattleView: View {
         }
     }
 
-    // 2D only for release: both panes always draw layer 0; there is no layer picker.
+    // 2D only for release: both panes always draw layer 0; there is no layer picker. Layout and centring live in BattleBoardsView.
     // TODO: Add connection to 3D UI elements for v2027.3
-    // Two panes: side by side when the space allows, stacked otherwise (INTE-008, D-06). Each pane's cell size is measured from the space it really gets.
-    @ViewBuilder private func boards(in size: CGSize) -> some View {
-        let gap: CGFloat = 12
-        let titleHeight: CGFloat = 28
-        let sideBySide = BoardGeometry.arrangement(size: size, horizontalCompact: sizeClass == .compact) == .sideBySide
-        let pane = sideBySide ? CGSize(width: (size.width - gap) / 2, height: size.height - titleHeight) : CGSize(width: size.width, height: (size.height - gap) / 2 - titleHeight)
-        let cell = BoardView.cellSize(fitting: pane)
-        let layout = sideBySide ? AnyLayout(HStackLayout(spacing: gap)) : AnyLayout(VStackLayout(spacing: gap))
-        layout {
-            BoardView(title: "My Fleet", grid: match.game.myGrid, layer: GRID_CONSTANTS.ONLY_2D, hidesShips: false, cell: cell, ships: match.game.myShips)
-            BoardView(title: "Hunt", grid: match.game.opponentGrid, layer: GRID_CONSTANTS.ONLY_2D, hidesShips: true, cell: cell, onTap: match.game.phase == .battle && match.game.currentTurn == .me ? { match.playerFire(at: $0) } : nil)
-        }
-    }
-
     @ViewBuilder private var controls: some View {
         switch match.game.phase {
         case .placement: HStack {
