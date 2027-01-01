@@ -128,9 +128,9 @@ final class AccessibilityCatalogTests: XCTestCase {
         XCTAssertTrue(app.contains(".preferredColorScheme(.dark)"))
     }
 
-    /// INTE-004: the board's cells are announced from 1, whatever the model counts from.
+    /// INTE-004: cells are announced as letter-and-number coordinates, whatever the model counts from, and never with a layer.
     func testBoardCellsAreAnnouncedFromOne() {
-        XCTAssertEqual(CellState.hit.label(at: GridPoint(x: 0, y: 0, z: 0)), "Row 1, Column 1, Layer 1, hit")
-        XCTAssertEqual(CellState.fog.label(at: GridPoint(x: 13, y: 9, z: 3)), "Row 10, Column 14, Layer 4, fog")
+        XCTAssertEqual(CellState.hit.label(at: GridPoint(x: 0, y: 0, z: 0)), "A1, hit")
+        XCTAssertEqual(CellState.fog.label(at: GridPoint(x: 13, y: 9, z: 3)), "J14, fog")
     }
 }
