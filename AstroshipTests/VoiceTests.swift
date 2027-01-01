@@ -116,7 +116,8 @@ final class VoiceParserTests: XCTestCase {
         fire.row = 2; fire.column = 5
         _ = try await fire.perform()
         XCTAssertEqual(match.playerShots, 1)
-        XCTAssertNotEqual(match.game.opponentGrid[0][1][4], .fog, "row 2 column 5 is (4, 1, 0)")
+        XCTAssertNotEqual(match.game.opponentGrid[GRID_CONSTANTS.ONLY_2D][1][4], .fog, "row 2 column 5 lands on the drawn layer GRID_CONSTANTS.ONLY_2D")
+        XCTAssertEqual(VoiceCommand.fire(row: 2, column: 5, layer: GRID_CONSTANTS.ONLY_2D + 1).point?.z, GRID_CONSTANTS.ONLY_2D, "the 1-based spoken layer converts to the drawn layer")
         await match.waitForAITurn()
         _ = try await MatchStatusIntent().perform()
 

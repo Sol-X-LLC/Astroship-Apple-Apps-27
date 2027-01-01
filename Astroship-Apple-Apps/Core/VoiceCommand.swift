@@ -64,9 +64,10 @@ nonisolated enum VoiceCommandParser {
         if joined == "status" || joined.contains("what happened") || joined.contains("whose turn") { return .status }
 
         guard words.contains("fire") || words.contains("shoot") else { return nil }
-        if let coordinate = words.lazy.compactMap({ Self.coordinate($0) }).first { return .fire(row: coordinate.row, column: coordinate.column, layer: 1) }
+        if let coordinate = words.lazy.compactMap({ Self.coordinate($0) }).first { return .fire(row: coordinate.row, column: coordinate.column, layer: GRID_CONSTANTS.ONLY_2D + 1) }
         guard let row = number(after: ["row"], in: words), let column = number(after: ["column", "col"], in: words) else { return nil }
-        let layer = number(after: ["layer"], in: words) ?? 1
+        // No spoken layer means the one drawn layer, in 1-based spoken counting (D-04).
+        let layer = number(after: ["layer"], in: words) ?? (GRID_CONSTANTS.ONLY_2D + 1)
         return .fire(row: row, column: column, layer: layer)
     }
 

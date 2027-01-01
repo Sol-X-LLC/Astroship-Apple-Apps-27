@@ -26,8 +26,10 @@ final class SoloSettingsTests: XCTestCase {
     }
 
     func testSetupSummaryShowsStrategyNameAndLevel() {
-        XCTAssertEqual(SoloSettings().setupSummary, "CrissCross, skill level 5 of 10")
-        XCTAssertEqual(SoloSettings(skillLevel: 0).setupSummary, "DumbScan, skill level 0 of 10")
+        XCTAssertEqual(SoloSettings().setupSummary, "CrissCross, skill level 5 of 10, 2D only")
+        XCTAssertEqual(SoloSettings(skillLevel: 0).setupSummary, "DumbScan, skill level 0 of 10, 2D only")
+        XCTAssertTrue(SoloSettings().only2D, "2D only is the default for this release")
+        XCTAssertTrue(SoloSettings.forPlayer(skillLevel: 5).only2D)
     }
 
     func testStrategyMappingIsDebugAtZeroAndCrissCrossOtherwise() {

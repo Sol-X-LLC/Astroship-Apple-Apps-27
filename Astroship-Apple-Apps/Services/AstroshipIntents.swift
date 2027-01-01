@@ -42,7 +42,8 @@ struct FireAtCellIntent: AppIntent {
 
     /// Fires at the cell that was spoken, through the VoiceCommand seam.
     @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
-        let outcome = SoloSession.shared.handle(.fire(row: row, column: column, layer: 1))
+        // VoiceCommand layers are 1-based (D-04); GRID_CONSTANTS.ONLY_2D is the 0-based layer every board draws, so the spoken layer is ONLY_2D + 1 and VoiceCommand.point converts it back to ONLY_2D.
+        let outcome = SoloSession.shared.handle(.fire(row: row, column: column, layer: GRID_CONSTANTS.ONLY_2D + 1))
         return .result(dialog: IntentDialog(stringLiteral: outcome.spoken))
     }
 }
