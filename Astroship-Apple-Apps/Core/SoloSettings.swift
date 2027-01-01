@@ -59,15 +59,15 @@ nonisolated struct SoloSettings: Codable, Equatable, Hashable {
     var opponent: OpponentChoice
     var only2D: Bool
 
-    // Clamps to 0...10. Use `forPlayer(skillLevel:)` for anything a player typed or dragged.
-    init(skillLevel: Int = SoloSettings.defaultSkillLevel, opponent: OpponentChoice = .bySkillLevel, only2D: Bool = false) {
+    // Clamps to 0...10. Use `forPlayer(skillLevel:)` for anything a player typed or dragged. only2D defaults true for the 2D-only release, so a caller that forgets it cannot reintroduce 3D depth. TODO: Add connection to 3D UI elements for v2027.3
+    init(skillLevel: Int = SoloSettings.defaultSkillLevel, opponent: OpponentChoice = .bySkillLevel, only2D: Bool = true) {
         self.skillLevel = min(max(skillLevel, Self.skillRange.lowerBound), Self.skillRange.upperBound)
         self.opponent = opponent
         self.only2D = only2D
     }
 
     /// Clamps to 1...10, because 0 is not offered to players.
-    static func forPlayer(skillLevel: Int, opponent: OpponentChoice = .bySkillLevel, only2D: Bool = false) -> SoloSettings {
+    static func forPlayer(skillLevel: Int, opponent: OpponentChoice = .bySkillLevel, only2D: Bool = true) -> SoloSettings {
         SoloSettings(skillLevel: min(max(skillLevel, playerSkillRange.lowerBound), playerSkillRange.upperBound), opponent: opponent, only2D: only2D)
     }
 

@@ -3,7 +3,7 @@
 //  Created for Astroship (Sol-X LLC) on 2026-12-01
 //  For support email dev@astroship.store
 //
-//  Siri and Shortcuts voice play through AppIntents (INTE-002, INTE-010). "Start an Astroship solo match" opens a match; "Fire at row 3 column 4 in Astroship" calls a shot; "Astroship status" reads the newest result. Every intent turns what was said into a VoiceCommand and runs it through the VoiceCommandReceiver seam (INTE-009), so the spoken answers are exactly the same sentences the screen shows. Rows and columns are counted from 1, the way a person says them (D-04). Astroship is 2D only for release, so no intent asks for a layer. TODO: Add connection to 3D UI elements for v2027.3
+//  Siri and Shortcuts voice play through AppIntents (INTE-002, INTE-010). "Start an Astroship solo match" opens a match; "Fire at C5 in Astroship" calls a shot; "Astroship status" reads the newest result. Every intent turns what was said into a VoiceCommand and runs it through the VoiceCommandReceiver seam (INTE-009), so the spoken answers are exactly the same sentences the screen shows. Rows and columns are counted from 1, the way a person says them (D-04). Astroship is 2D only for release, so no intent asks for a layer. TODO: Add connection to 3D UI elements for v2027.3
 
 import AppIntents
 
@@ -30,7 +30,7 @@ struct StartSoloMatchIntent: AppIntent {
 struct FireAtCellIntent: AppIntent {
     nonisolated static var title: LocalizedStringResource { "Fire at a Cell" }
     nonisolated static var description: IntentDescription {
-        IntentDescription("Fires at a cell of the Astroship match you are playing. Rows and columns start at 1.")
+        IntentDescription("Fires at a cell of the Astroship match you are playing, like C5: rows are letters, columns are numbers.")
     }
     nonisolated static var openAppWhenRun: Bool { false }
 
@@ -42,7 +42,8 @@ struct FireAtCellIntent: AppIntent {
 
     /// Fires at the cell that was spoken, through the VoiceCommand seam.
     @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
-        let outcome = SoloSession.shared.handle(.fire(row: row, column: column, layer: 1))
+        // VoiceCommand layers are 1-based (D-04); GRID_CONSTANTS.ONLY_2D is the 0-based layer every board draws, so the spoken layer is ONLY_2D + 1 and VoiceCommand.point converts it back to ONLY_2D.
+        let outcome = SoloSession.shared.handle(.fire(row: row, column: column, layer: GRID_CONSTANTS.ONLY_2D + 1))
         return .result(dialog: IntentDialog(stringLiteral: outcome.spoken))
     }
 }

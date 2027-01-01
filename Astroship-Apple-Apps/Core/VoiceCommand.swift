@@ -3,7 +3,7 @@
 //  Created for Astroship (Sol-X LLC) on 2026-12-01
 //  For support email dev@astroship.store
 //
-//  The VoiceCommand seam (INTE-009). A voice interface (Siri through AppIntents, INTE-010, or any speech driver) turns what the player said into a VoiceCommand and hands it to a VoiceCommandReceiver. The receiver is a view model (SoloMatch), so BattleView is never rewritten to add voice. Rows, columns and layers are spoken and counted from 1 (DECISIONS D-04); the game rules count from 0.
+//  The VoiceCommand seam (INTE-009). A voice interface (Siri through AppIntents, INTE-010, or any speech driver) turns what the player said into a VoiceCommand and hands it to a VoiceCommandReceiver. The receiver is a view model (SoloMatch), so BattleView is never rewritten to add voice. Coordinates are spoken as a letter and a number, like C5 (row C, column 5); the game rules count from 0 and the layer stays in the backend only. TODO: Add connection to 3D UI elements for v2027.3
 
 import Foundation
 
@@ -46,8 +46,8 @@ nonisolated struct VoiceCommandOutcome: Equatable, Sendable {
 }
 
 /** Turns a spoken phrase into a command.
-    - "fire at row 3 column 4", "fire row three column four layer 2", "start battle", "shuffle fleet", "status".
-    - Layer defaults to 1, because 2D-only matches have one layer.
+    - "fire at C5", "fire at row 3 column 4", "start battle", "shuffle fleet", "status".
+    - Layer defaults to 1 and is never asked for, because 2D-only matches have one layer.
     - Returns nil for anything it does not understand; the driver should ask the player to repeat.
  */
 nonisolated enum VoiceCommandParser {
@@ -64,9 +64,17 @@ nonisolated enum VoiceCommandParser {
         if joined == "status" || joined.contains("what happened") || joined.contains("whose turn") { return .status }
 
         guard words.contains("fire") || words.contains("shoot") else { return nil }
+        if let coordinate = words.lazy.compactMap({ Self.coordinate($0) }).first { return .fire(row: coordinate.row, column: coordinate.column, layer: GRID_CONSTANTS.ONLY_2D + 1) }
         guard let row = number(after: ["row"], in: words), let column = number(after: ["column", "col"], in: words) else { return nil }
-        let layer = number(after: ["layer"], in: words) ?? 1
+        // No spoken layer means the one drawn layer, in 1-based spoken counting (D-04).
+        let layer = number(after: ["layer"], in: words) ?? (GRID_CONSTANTS.ONLY_2D + 1)
         return .fire(row: row, column: column, layer: layer)
+    }
+
+    // A letter-and-number coordinate like "c5": row letter (a is row 1), then the column number.
+    private static func coordinate(_ word: String) -> (row: Int, column: Int)? {
+        guard let first = word.first, first.isLetter, let ascii = first.asciiValue, ascii >= 97, ascii < 97 + 26, let column = Int(word.dropFirst()), column >= 1 else { return nil }
+        return (row: Int(ascii - 96), column: column)
     }
 
     // The number written right after one of the keywords, as digits or as a word.

@@ -23,6 +23,7 @@ struct ContentView: View {
     @State private var hasRestored = false
     @State private var progress = PlayerProgress()
     @State private var savedMatch: SoloMatchSnapshot?
+    @State private var showLegacy3DNotice = false
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -68,7 +69,11 @@ struct ContentView: View {
                 case .online: OnlineBattleView()
                 }
             }
-        }.onAppear(perform: refresh).onChange(of: path) { _, _ in refresh() }.onChange(of: solo.requestedSettings) { _, settings in openRequested(settings) }
+        }.onAppear(perform: refresh).onChange(of: path) { _, _ in refresh() }.onChange(of: solo.requestedSettings) { _, settings in openRequested(settings) }.alert("Previous 3D match ended", isPresented: $showLegacy3DNotice) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text("Astroship is 2D only in this release, so your saved 3D match cannot continue. Start a fresh solo match when you are ready.")
+        }
     }
 
     // The friend-invite button: locked until the first solo victory (SOFT-019).
@@ -81,7 +86,13 @@ struct ContentView: View {
     // Reads what the lobby needs from disk: unlock state and any unfinished match. On the first appearance an unfinished match is reopened (restore-on-launch, ELEC-010), and a pending Siri request is opened.
     private func refresh() {
         progress = (try? PlayerProgressStore.standard.load()) ?? PlayerProgress()
-        savedMatch = SoloMatchStore.standard.load()
+        switch SoloMatchStore.standard.loadResult() {
+        case let .resumed(snapshot): savedMatch = snapshot
+        case .discardedLegacy3D:
+            savedMatch = nil
+            showLegacy3DNotice = true
+        case .none: savedMatch = nil
+        }
         if !hasRestored {
             hasRestored = true
             if let requested = solo.requestedSettings {

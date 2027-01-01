@@ -104,6 +104,18 @@ import XCTest
         XCTAssertNil(store.load())
     }
 
+    // Fixture A: a pre-release 3D save is discarded (never resumed on layer 0 alone) and reported once, so the lobby notice shows exactly once. Fixtures B/D are the only2D round trip above; C is the missing file.
+    func testLegacy3DSaveIsDiscardedAndReportedOnce() throws {
+        let store = SoloMatchStore(url: file("legacy3d.json"))
+        let legacy = SoloMatchSnapshot(settings: SoloSettings(skillLevel: 5, only2D: false), game: GameState(), random: SeededGenerator(seed: 1), playerShots: 4)
+        try store.save(legacy)
+        XCTAssertEqual(store.loadResult(), .discardedLegacy3D)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: store.url.path), "the legacy save is removed")
+        XCTAssertEqual(store.loadResult(), .none, "the discard is reported once, not on every launch")
+        XCTAssertNil(store.load())
+        XCTAssertEqual(SoloMatchStore(url: file("missing.json")).loadResult(), .none)
+    }
+
     // MARK: - SOFT-005 / SOFT-021
 
     func testCommentsAreSavedTrimmedClearedAndBounded() throws {

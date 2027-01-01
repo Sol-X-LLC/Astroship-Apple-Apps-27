@@ -55,7 +55,7 @@ final class RulesExtensionTests: XCTestCase {
         let settings = SoloSettings(skillLevel: 4, only2D: true)
         XCTAssertEqual(settings.playableDepth, 1)
         XCTAssertTrue(settings.setupSummary.hasSuffix("2D only"))
-        XCTAssertEqual(SoloSettings().playableDepth, GRID_CONSTANTS.DEPTH)
+        XCTAssertEqual(SoloSettings().playableDepth, GRID_CONSTANTS.ONLY_2D_DEPTH, "2D only is the default for this release")
     }
 
     // MARK: - SOFT-006

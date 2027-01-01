@@ -207,9 +207,9 @@ import Foundation
 
     // MARK: - Words
 
-    // "row 3, column 4, layer 1": counted from 1, the way a person says it (D-04).
+    // "C5": row as a letter, column as a number, no layer (2D only).
     private func describe(_ point: GridPoint) -> String {
-        CellState.spoken(point).lowercased()
+        CellState.spoken(point)
     }
 
     private func describe(_ result: ShotResult) -> String {
@@ -239,7 +239,7 @@ extension SoloMatch: VoiceCommandReceiver {
             return VoiceCommandOutcome(accepted: true, spoken: lastEvent)
         case .status: return VoiceCommandOutcome(accepted: true, spoken: "\(lastEvent) \(turnSentence)")
         case .fire: guard let point = command.point else {
-                return VoiceCommandOutcome(accepted: false, spoken: "Rows, columns and layers start at 1.")
+                return VoiceCommandOutcome(accepted: false, spoken: "Rows are letters and columns start at 1.")
             }
             guard game.phase == .battle, game.currentTurn == .me, !isAIThinking else {
                 return VoiceCommandOutcome(accepted: false, spoken: "It is not your turn to fire. \(turnSentence)")

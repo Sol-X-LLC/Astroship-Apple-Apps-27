@@ -7,11 +7,11 @@
 
 import SwiftUI
 
+// The 2D-only toggle and layer picker were removed for the 2D-only release, so their entries are gone too.
+// TODO: Add connection to 3D UI elements for v2027.3
 /** Each interactive control, with what VoiceOver says for it and what activating it does.
     - Labels are short names; hints say what happens. A hint never repeats the label.
  */
-// The 2D-only toggle and layer picker were removed for the 2D-only release, so their entries are gone too.
-// TODO: Add connection to 3D UI elements for v2027.3
 enum A11yControl: CaseIterable {
     case playSolo, resumeMatch, findOpponent, leaveMatch, tryAgain, inviteFriend
     case startOnline, startMatch, skillLevel, opponentPicker

@@ -48,14 +48,15 @@ nonisolated enum CellState: String, Codable, Equatable, CaseIterable, CustomStri
     // What the player may see of the OPPONENT's grid: a ship that has not been hit looks exactly like fog, so the screen never shows hidden information (SOFT-012 applies the same rule to the AI).
     var asSeenOnEnemyGrid: CellState { self == .ship ? .fog : self }
 
-    /// The full VoiceOver label for this cell at a point. Rows, columns and layers are announced from 1, the way a person counts (DECISIONS D-04); the board itself stays zero-based.
+    /// The full VoiceOver label for this cell at a point, as a letter-and-number coordinate (rows are letters, columns are numbers from 1); the board itself stays zero-based and the layer is never announced, since Astroship is 2D only for release. TODO: Add connection to 3D UI elements for v2027.3
     func label(at point: GridPoint) -> String {
         "\(CellState.spoken(point)), \(accessibilityLabel)"
     }
 
-    /// "Row 3, Column 4, Layer 1" for the zero-based point (2, 3, 0).
+    /// "C5" for the zero-based point (4, 2, 0): the row as a letter (A is the top row), then the column as a number from 1. The z layer is backend only and never shown.
     static func spoken(_ point: GridPoint) -> String {
-        "Row \(point.y + 1), Column \(point.x + 1), Layer \(point.z + 1)"
+        let row = point.y >= 0 && point.y < 26 ? String(UnicodeScalar(UInt8(65 + point.y))) : "\(point.y + 1)"
+        return "\(row)\(point.x + 1)"
     }
 
 
