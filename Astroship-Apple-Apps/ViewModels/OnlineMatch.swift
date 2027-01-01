@@ -130,7 +130,7 @@ nonisolated enum OnlineResult: Equatable {
         do {
             try send(.shot(x: point.x, y: point.y, z: point.z))
             pendingShot = point
-            lastEvent = "You fired at \(CellState.spoken(point).lowercased()). Waiting for the answer."
+            lastEvent = "You fired at \(CellState.spoken(point)). Waiting for the answer."
         } catch {
             lastEvent = "Could not send your shot: \(error.localizedDescription)"
         }
@@ -184,7 +184,7 @@ nonisolated enum OnlineResult: Equatable {
             let defeated = game.isGameOver
             answersIGave.append(.init(point: point, outcome: outcome, defeated: defeated))
             try send(.shotResult(x: point.x, y: point.y, z: point.z, outcome: outcome, defeated: defeated))
-            lastEvent = "Opponent fired at \(CellState.spoken(point).lowercased()): \(outcome == .sunk ? "hit, and the ship is sunk" : outcome.rawValue)."
+            lastEvent = "Opponent fired at \(CellState.spoken(point)): \(outcome == .sunk ? "hit, and the ship is sunk" : outcome.rawValue)."
             if defeated {
                 iLost = true
                 stage = .revealing
@@ -215,7 +215,7 @@ nonisolated enum OnlineResult: Equatable {
         }
         pendingShot = nil
         answersFromOpponent.append(.init(point: point, outcome: outcome, defeated: defeated))
-        lastEvent = "You fired at \(CellState.spoken(point).lowercased()): \(outcome == .sunk ? "hit, and the ship is sunk" : outcome.rawValue)."
+        lastEvent = "You fired at \(CellState.spoken(point)): \(outcome == .sunk ? "hit, and the ship is sunk" : outcome.rawValue)."
         if defeated {
             peerLost = true
             stage = .revealing

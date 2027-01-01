@@ -22,6 +22,7 @@ import XCTest
 
 final class VoiceParserTests: XCTestCase {
     func testParsesDigitsAndWords() {
+        XCTAssertEqual(VoiceCommandParser.parse("Fire at C5"), .fire(row: 3, column: 5, layer: 1))
         XCTAssertEqual(VoiceCommandParser.parse("Fire at row 3 column 4"), .fire(row: 3, column: 4, layer: 1))
         XCTAssertEqual(VoiceCommandParser.parse("fire row three, column fourteen, layer two"), .fire(row: 3, column: 14, layer: 2))
         XCTAssertEqual(VoiceCommandParser.parse("Shoot at row 10 col 1 layer 4!"), .fire(row: 10, column: 1, layer: 4))
@@ -43,7 +44,8 @@ final class VoiceParserTests: XCTestCase {
         XCTAssertNil(VoiceCommand.fire(row: 1, column: -1, layer: 1).point)
         XCTAssertNil(VoiceCommand.startBattle.point)
         // What VoiceOver reads back is the same numbering.
-        XCTAssertEqual(CellState.spoken(GridPoint(x: 3, y: 2, z: 1)), "Row 3, Column 4, Layer 2")
+        XCTAssertEqual(CellState.spoken(GridPoint(x: 4, y: 2, z: 0)), "C5")
+        XCTAssertEqual(CellState.spoken(GridPoint(x: 3, y: 2, z: 1)), "C4")
     }
 }
 
@@ -65,7 +67,7 @@ final class VoiceParserTests: XCTestCase {
         voice.hear("fire at row 3 column 4")
         XCTAssertEqual(match.playerShots, 1)
         XCTAssertEqual(match.game.opponentGrid[0][2][3] == .fog, false, "row 3 column 4 is the cell (3, 2, 0)")
-        XCTAssertTrue(voice.replies.last?.spoken.contains("row 3, column 4, layer 1") ?? false, voice.replies.last?.spoken ?? "")
+        XCTAssertTrue(voice.replies.last?.spoken.contains("C4") ?? false, voice.replies.last?.spoken ?? "")
         await match.waitForAITurn()
         voice.hear("what happened")
         XCTAssertTrue(voice.replies.last?.accepted ?? false)
@@ -86,7 +88,7 @@ final class VoiceParserTests: XCTestCase {
         voice.hear("fire at row 11 column 1")
         XCTAssertEqual(voice.replies.last?.accepted, false, "row 11 is off the 10 row board")
         XCTAssertEqual(match.playerShots, 0)
-        XCTAssertEqual(match.handle(.fire(row: 0, column: 1, layer: 1)).spoken, "Rows, columns and layers start at 1.")
+        XCTAssertEqual(match.handle(.fire(row: 0, column: 1, layer: 1)).spoken, "Rows are letters and columns start at 1.")
     }
 
     func testAStoppedDriverHearsNothing() {

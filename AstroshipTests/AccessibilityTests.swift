@@ -27,10 +27,9 @@ final class AccessibilityTests: XCTestCase {
         let point = GridPoint(x: 4, y: 3, z: 1)
         for state in CellState.allCases {
             let label = state.label(at: point)
-            // The board is zero-based; people hear it from 1 (D-04): (4, 3, 1) is Row 4, Column 5, Layer 2.
-            XCTAssertTrue(label.contains("Row 4"), label)
-            XCTAssertTrue(label.contains("Column 5"), label)
-            XCTAssertTrue(label.contains("Layer 2"), label)
+            // Letter-and-number coordinates, no layer: (4, 3, 1) is D5.
+            XCTAssertTrue(label.contains("D5"), label)
+            XCTAssertFalse(label.lowercased().contains("layer"), label)
             XCTAssertTrue(label.hasSuffix(state.accessibilityLabel), label)
         }
     }
