@@ -3,22 +3,17 @@
 //  Created for Astroship (Sol-X LLC) on 2026-12-01
 //  For support email dev@astroship.store
 //
-//  One online match over the existing Game Center transport (SOFT-003, INTE-012), using the hidden-information
-//  protocol of DECISIONS D-02. It knows nothing about GameKit: it is given a `send` closure and is fed every
-//  decoded message through `receive`, so two OnlineMatch objects can be wired together in a test.
+//  One online match over the existing Game Center transport (SOFT-003, INTE-012), using the hidden-information protocol of DECISIONS D-02. It knows nothing about GameKit: it is given a `send` closure and is fed every decoded message through `receive`, so two OnlineMatch objects can be wired together in a test.
 //
-//    1. each side places a fleet and sends `commit(SHA-256(fleet + nonce))` before the first shot,
-//    2. when both commitments are in, the side with the smaller player id fires first (the same rule on both devices),
-//    3. a shot goes out as `shot`; only the OWNER of the grid answers, with `shotResult`,
-//    4. when a fleet is sunk the loser sends `reveal`, the winner checks it against the commitment and every answer,
-//       then sends its own `reveal` for the loser to check.
-//  Anything a peer sends out of turn, twice, out of bounds or contradicting its own commitment ends the match.
+// 1. each side places a fleet and sends `commit(SHA-256(fleet + nonce))` before the first shot,
+// 2. when both commitments are in, the side with the smaller player id fires first (the same rule on both devices),
+// 3. a shot goes out as `shot`; only the OWNER of the grid answers, with `shotResult`,
+// 4. when a fleet is sunk the loser sends `reveal`, the winner checks it against the commitment and every answer, then sends its own `reveal` for the loser to check. Anything a peer sends out of turn, twice, out of bounds or contradicting its own commitment ends the match.
 
 import Combine
 import Foundation
 
-/** How an online match ended, and whether the other player's answers were proven honest.
-*/
+/** How an online match ended, and whether the other player's answers were proven honest. */
 nonisolated enum OnlineResult: Equatable {
     // All of the loser's ships sank and both placements checked out against their commitments.
     case verified(winner: Side)
@@ -31,8 +26,7 @@ nonisolated enum OnlineResult: Equatable {
 }
 
 /** OnlineMatch is one online match over the Game Center transport, using the commitment protocol of D-02. It knows nothing about GameKit. */
-@MainActor
-final class OnlineMatch: ObservableObject {
+@MainActor final class OnlineMatch: ObservableObject {
     enum Stage: Equatable {
         // Ships are being placed on this device.
         case placing
@@ -67,17 +61,12 @@ final class OnlineMatch: ObservableObject {
     private var peerLost = false
     private var iLost = false
 
-    // 2D only for release: an online match defaults to the single flat layer. The 3D back end stays in
-    // GameState and friends; passing GRID_CONSTANTS.DEPTH here is how it comes back.
+    // 2D only for release: an online match defaults to the single flat layer. The 3D back end stays in GameState and friends; passing GRID_CONSTANTS.DEPTH here is how it comes back.
     // TODO: Add connection to 3D UI elements for v2027.3
     // - Parameters:
-    //   - send: puts one message on the wire (the Game Center transport in the app, a stub in a test).
-    //   - nonce: the secret behind my commitment; random by default.
-    init(localPlayerID: String,
-         opponentPlayerID: String,
-         playableDepth: Int = GRID_CONSTANTS.ONLY_2D_DEPTH,
-         nonce: String? = nil,
-         send: @escaping (AstroshipMessage) throws -> Void) {
+    // - send: puts one message on the wire (the Game Center transport in the app, a stub in a test).
+    // - nonce: the secret behind my commitment; random by default.
+    init(localPlayerID: String, opponentPlayerID: String, playableDepth: Int = GRID_CONSTANTS.ONLY_2D_DEPTH, nonce: String? = nil, send: @escaping (AstroshipMessage) throws -> Void) {
         self.localPlayerID = localPlayerID
         self.opponentPlayerID = opponentPlayerID
         self.send = send
@@ -134,8 +123,7 @@ final class OnlineMatch: ObservableObject {
     /// Fires at the opponent's grid. Nothing is sent unless the shot is legal right now.
     func fire(at point: GridPoint) {
         guard stage == .battle, game.currentTurn == .me, pendingShot == nil else { return }
-        guard point.isPlayable(depth: game.playableDepth),
-              game.opponentGrid[point.z][point.y][point.x] == .fog else {
+        guard point.isPlayable(depth: game.playableDepth), game.opponentGrid[point.z][point.y][point.x] == .fog else {
             lastEvent = "That cell cannot be fired at."
             return
         }
@@ -165,25 +153,18 @@ final class OnlineMatch: ObservableObject {
 
     // MARK: - Receiving
 
-    /// Handles one decoded message from the opponent. Never trusts it: anything illegal for the current stage ends
-    /// the match as a protocol violation instead of changing the game.
+    /// Handles one decoded message from the opponent. Never trusts it: anything illegal for the current stage ends the match as a protocol violation instead of changing the game.
     func receive(_ message: AstroshipMessage) {
         if case .finished = stage { return }
         switch message {
-        case .ping:
-            break
-        case let .commit(hash):
-            guard peerCommitment == nil else { return fail("The opponent sent a second commitment.") }
+        case .ping: break
+        case let .commit(hash): guard peerCommitment == nil else { return fail("The opponent sent a second commitment.") }
             peerCommitment = hash
             startBattleIfReady()
-        case let .shot(x, y, z):
-            receiveShot(GridPoint(x: x, y: y, z: z))
-        case let .shotResult(x, y, z, outcome, defeated):
-            receiveResult(GridPoint(x: x, y: y, z: z), outcome: outcome, defeated: defeated)
-        case let .reveal(ships, revealedNonce):
-            receiveReveal(ships: ships, nonce: revealedNonce)
-        case .surrender:
-            stage = .finished(.surrendered(winner: .me))
+        case let .shot(x, y, z): receiveShot(GridPoint(x: x, y: y, z: z))
+        case let .shotResult(x, y, z, outcome, defeated): receiveResult(GridPoint(x: x, y: y, z: z), outcome: outcome, defeated: defeated)
+        case let .reveal(ships, revealedNonce): receiveReveal(ships: ships, nonce: revealedNonce)
+        case .surrender: stage = .finished(.surrendered(winner: .me))
             lastEvent = "Your opponent surrendered. You win."
         }
     }
@@ -257,11 +238,7 @@ final class OnlineMatch: ObservableObject {
         }
         guard let committed = peerCommitment else { return fail("The opponent revealed a fleet it never committed to.") }
         receivedReveal = true
-        if let violation = PlacementCommitment.verify(ships: ships,
-                                                       nonce: revealedNonce,
-                                                       against: committed,
-                                                       answers: answersFromOpponent,
-                                                       playableDepth: game.playableDepth) {
+        if let violation = PlacementCommitment.verify(ships: ships, nonce: revealedNonce, against: committed, answers: answersFromOpponent, playableDepth: game.playableDepth) {
             return fail(violation.localizedDescription)
         }
         // The winner's reveal came first or second: either way, answer with mine so the other side can check me.
@@ -277,9 +254,7 @@ final class OnlineMatch: ObservableObject {
         guard sentReveal, receivedReveal else { return }
         let winner: Side = peerLost ? .me : .opponent
         stage = .finished(.verified(winner: winner))
-        lastEvent = winner == .me
-            ? "You win! The match was checked and every answer was honest."
-            : "You lose. The match was checked and every answer was honest."
+        lastEvent = winner == .me ? "You win! The match was checked and every answer was honest." : "You lose. The match was checked and every answer was honest."
     }
 
     private func fail(_ reason: String) {

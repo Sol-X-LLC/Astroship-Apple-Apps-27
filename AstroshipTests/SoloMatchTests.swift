@@ -1,8 +1,6 @@
 //  SoloMatchTests.swift
 //
-//  SOFT-002 (a solo game can be played), SOFT-011 (AI shots are validated like human shots),
-//  SOFT-015 (the AI fires exactly once per turn, only on its turn, and chooses its shot off the main thread),
-//  SOFT-021 (a finished match yields one MatchRecord), SOFT-020 (full solo games, win and loss).
+//  SOFT-002 (a solo game can be played), SOFT-011 (AI shots are validated like human shots), SOFT-015 (the AI fires exactly once per turn, only on its turn, and chooses its shot off the main thread), SOFT-021 (a finished match yields one MatchRecord), SOFT-020 (full solo games, win and loss).
 
 import XCTest
 @testable import Astroship_Apple_Apps
@@ -29,8 +27,7 @@ private struct SpyAI: GameAI {
     }
 }
 
-@MainActor
-final class SoloMatchTests: XCTestCase {
+@MainActor final class SoloMatchTests: XCTestCase {
 
     private func shotsFired(on grid: [[[CellState]]]) -> Int {
         grid.joined().joined().filter { $0 == .hit || $0 == .miss }.count
@@ -48,8 +45,7 @@ final class SoloMatchTests: XCTestCase {
         return nil
     }
 
-    private func readyMatch(seed: UInt64 = 1, ai: (any GameAI)? = nil, thinkDelay: Duration = .zero,
-                            onFinished: @escaping (MatchRecord) -> Void = { _ in }) -> SoloMatch {
+    private func readyMatch(seed: UInt64 = 1, ai: (any GameAI)? = nil, thinkDelay: Duration = .zero, onFinished: @escaping (MatchRecord) -> Void = { _ in }) -> SoloMatch {
         let match = SoloMatch(settings: SoloSettings(), ai: ai, seed: seed, thinkDelay: thinkDelay, onFinished: onFinished)
         match.shuffleFleets()
         match.startBattle()
@@ -154,8 +150,7 @@ final class SoloMatchTests: XCTestCase {
     }
 
     func testWinAndLossBothReachableAndRecorded() async throws {
-        // SOFT-020: full solo games, win and loss. A player firing blindly (DumbScan) loses to CrissCross,
-        // a player hunting like CrissCross and moving first wins, so both outcomes must be reachable.
+        // SOFT-020: full solo games, win and loss. A player firing blindly (DumbScan) loses to CrissCross, a player hunting like CrissCross and moving first wins, so both outcomes must be reachable.
         var losses = 0
         var wins = 0
         for seed in UInt64(1) ... UInt64(8) {

@@ -9,7 +9,6 @@ final class ProjectConfigTests: XCTestCase {
 
     func testAppVersionIsACalendarVersion() throws {
         let version = try XCTUnwrap(Bundle(for: SoloMatch.self).infoDictionary?["CFBundleShortVersionString"] as? String)
-        XCTAssertNotNil(version.range(of: #"^20\d\d\.\d+$"#, options: .regularExpression),
-                        "version \(version) is not YYYY.N (SYSA-002)")
+        XCTAssertNotNil(version.range(of: #"^20\d\d\.\d+$"#, options: .regularExpression), "version \(version) is not YYYY.N (SYSA-002)")
     }
 }

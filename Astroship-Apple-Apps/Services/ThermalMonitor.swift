@@ -3,16 +3,12 @@
 //  Created for Astroship (Sol-X LLC) on 2026-12-01
 //  For support email dev@astroship.store
 //
-//  Keeps the app inside the device's thermal envelope (ELEC-006) by doing less when the system says it is
-//  getting hot: at serious the animations and the starry background image stop, at critical only the flat board
-//  is drawn. The game rules never change. Whether a 30-minute match actually stays cool is a device measurement
-//  (UNMEASURED here); this is the code that reacts to the system's own thermal state.
+//  Keeps the app inside the device's thermal envelope (ELEC-006) by doing less when the system says it is getting hot: at serious the animations and the starry background image stop, at critical only the flat board is drawn. The game rules never change. Whether a 30-minute match actually stays cool is a device measurement (UNMEASURED here); this is the code that reacts to the system's own thermal state.
 
 import Combine
 import Foundation
 
-/** How much decoration the screens may draw.
-*/
+/** How much decoration the screens may draw. */
 nonisolated enum EffectsLevel: Int, Comparable, Equatable {
     // Everything: animation, the starry background image.
     case full
@@ -28,11 +24,9 @@ nonisolated enum EffectsLevel: Int, Comparable, Equatable {
     var showsBackgroundImage: Bool { self != .minimal }
 }
 
-/** The mapping from the system's thermal state to an effects level.
-*/
+/** The mapping from the system's thermal state to an effects level. */
 nonisolated enum ThermalPolicy {
-    /// nominal and fair keep everything, serious drops animation, critical drops decoration as well.
-    /// Low Power Mode asks for at least `.reduced`.
+    /// nominal and fair keep everything, serious drops animation, critical drops decoration as well. Low Power Mode asks for at least `.reduced`.
     static func level(for state: ProcessInfo.ThermalState, lowPowerMode: Bool = false) -> EffectsLevel {
         let thermal: EffectsLevel
         switch state {
@@ -56,10 +50,8 @@ nonisolated enum ThermalPolicy {
     }
 }
 
-/** Watches the thermal state and publishes the effects level the screens obey.
-*/
-@MainActor
-final class ThermalMonitor: ObservableObject {
+/** Watches the thermal state and publishes the effects level the screens obey. */
+@MainActor final class ThermalMonitor: ObservableObject {
     static let shared = ThermalMonitor()
 
     @Published private(set) var level: EffectsLevel = .full
@@ -69,16 +61,13 @@ final class ThermalMonitor: ObservableObject {
     private var observer: (any NSObjectProtocol)?
 
     // - Parameters:
-    //   - thermalState / lowPowerMode: where the readings come from; a test injects its own.
-    //   - center: where the system posts thermal changes; a test injects its own.
-    init(thermalState: @escaping () -> ProcessInfo.ThermalState = { ProcessInfo.processInfo.thermalState },
-         lowPowerMode: @escaping () -> Bool = { ProcessInfo.processInfo.isLowPowerModeEnabled },
-         center: NotificationCenter = .default) {
+    // - thermalState / lowPowerMode: where the readings come from; a test injects its own.
+    // - center: where the system posts thermal changes; a test injects its own.
+    init(thermalState: @escaping () -> ProcessInfo.ThermalState = { ProcessInfo.processInfo.thermalState }, lowPowerMode: @escaping () -> Bool = { ProcessInfo.processInfo.isLowPowerModeEnabled }, center: NotificationCenter = .default) {
         self.thermalState = thermalState
         self.lowPowerMode = lowPowerMode
         level = ThermalPolicy.level(for: thermalState(), lowPowerMode: lowPowerMode())
-        observer = center.addObserver(forName: ProcessInfo.thermalStateDidChangeNotification,
-                                      object: nil, queue: .main) { [weak self] _ in
+        observer = center.addObserver(forName: ProcessInfo.thermalStateDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.refresh() }
         }
     }

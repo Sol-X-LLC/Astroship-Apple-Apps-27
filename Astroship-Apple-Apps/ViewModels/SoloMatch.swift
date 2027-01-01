@@ -9,18 +9,15 @@
 //  - the AI's shot goes through the same GameState validation as a human's (SOFT-011),
 //  - a finished match is handed to `onFinished` as a MatchRecord (SOFT-021).
 //  - the match is saved after every move through `onChange`, so a terminated app can resume it (ELEC-010),
-//  - it is also the VoiceCommandReceiver for solo play (INTE-009).
-//  The human is `.me`; the computer is `.opponent`.
+//  - it is also the VoiceCommandReceiver for solo play (INTE-009). The human is `.me`; the computer is `.opponent`.
 
 import Combine
 import Foundation
 
 /** SoloMatch is one solo match against the computer: it owns the GameState, drives the AI, saves progress and is the VoiceCommandReceiver for solo play. */
-@MainActor
-final class SoloMatch: ObservableObject {
+@MainActor final class SoloMatch: ObservableObject {
     @Published private(set) var game = GameState()
-    // The newest thing that happened, in words. The view shows it on screen AND announces it to VoiceOver,
-    // so nothing is conveyed by sound alone (INTE-005, SOFT-022).
+    // The newest thing that happened, in words. The view shows it on screen AND announces it to VoiceOver, so nothing is conveyed by sound alone (INTE-005, SOFT-022).
     @Published private(set) var lastEvent = "Place your fleet."
     @Published private(set) var isAIThinking = false
     // Shots the player has fired this match.
@@ -40,21 +37,14 @@ final class SoloMatch: ObservableObject {
     private var generation = 0
 
     // - Parameters:
-    //   - seed: makes the match reproducible (SOFT-010). Defaults to a fresh random seed.
-    //   - thinkDelay: a short pause before the computer fires, so the player can follow the turn. Zero in tests.
-    //   - onFinished: called once with the MatchRecord when the match ends.
-    //   - ai: overrides the opponent `settings.strategy` names. For tests that need to observe the AI.
-    //   - history: past matches AiCarey and AiBlaze learn from (SOFT-018).
-    //   - restoring: a saved match to carry on with (ELEC-010); its settings and dice replace the ones above.
-    //   - onChange: called with a snapshot after every change, and with nil once the match has ended.
-    init(settings: SoloSettings = SoloSettings(),
-         ai: (any GameAI)? = nil,
-         seed: UInt64 = UInt64.random(in: .min ... .max),
-         thinkDelay: Duration = .milliseconds(600),
-         history: [MatchRecord] = [],
-         restoring snapshot: SoloMatchSnapshot? = nil,
-         onChange: @escaping (SoloMatchSnapshot?) -> Void = { _ in },
-         onFinished: @escaping (MatchRecord) -> Void = { _ in }) {
+    // - seed: makes the match reproducible (SOFT-010). Defaults to a fresh random seed.
+    // - thinkDelay: a short pause before the computer fires, so the player can follow the turn. Zero in tests.
+    // - onFinished: called once with the MatchRecord when the match ends.
+    // - ai: overrides the opponent `settings.strategy` names. For tests that need to observe the AI.
+    // - history: past matches AiCarey and AiBlaze learn from (SOFT-018).
+    // - restoring: a saved match to carry on with (ELEC-010); its settings and dice replace the ones above.
+    // - onChange: called with a snapshot after every change, and with nil once the match has ended.
+    init(settings: SoloSettings = SoloSettings(), ai: (any GameAI)? = nil, seed: UInt64 = UInt64.random(in: .min ... .max), thinkDelay: Duration = .milliseconds(600), history: [MatchRecord] = [], restoring snapshot: SoloMatchSnapshot? = nil, onChange: @escaping (SoloMatchSnapshot?) -> Void = { _ in }, onFinished: @escaping (MatchRecord) -> Void = { _ in }) {
         let effective = snapshot?.settings ?? settings
         self.settings = effective
         self.ai = ai ?? effective.makeAI(history: history)
@@ -65,9 +55,7 @@ final class SoloMatch: ObservableObject {
         if let snapshot {
             game = snapshot.game
             playerShots = snapshot.playerShots
-            lastEvent = snapshot.game.phase == .placement
-                ? "Place your fleet."
-                : "Welcome back. Your match carries on where you left it."
+            lastEvent = snapshot.game.phase == .placement ? "Place your fleet." : "Welcome back. Your match carries on where you left it."
         }
     }
 
@@ -89,8 +77,7 @@ final class SoloMatch: ObservableObject {
 
     // MARK: - Placement
 
-    /// Throws away the current match and lays out two fresh random fleets (seven ships each).
-    /// Ships use every footprint (I, T, X, Y) in random orientations (SOFT-013, D-01).
+    /// Throws away the current match and lays out two fresh random fleets (seven ships each). Ships use every footprint (I, T, X, Y) in random orientations (SOFT-013, D-01).
     func shuffleFleets() {
         cancelAITurn()
         var fresh = GameState(playableDepth: settings.playableDepth)
@@ -107,8 +94,7 @@ final class SoloMatch: ObservableObject {
         saveProgress()
     }
 
-    /// Uses the fleet the player placed by hand (SOFT-013); the computer's fleet is random.
-    /// A plan that breaks a rule is rejected by GameState and nothing changes.
+    /// Uses the fleet the player placed by hand (SOFT-013); the computer's fleet is random. A plan that breaks a rule is rejected by GameState and nothing changes.
     func adoptFleet(_ plans: [PlacedShipPlan]) {
         cancelAITurn()
         var fresh = GameState(playableDepth: settings.playableDepth)
@@ -140,8 +126,7 @@ final class SoloMatch: ObservableObject {
 
     // MARK: - Battle
 
-    /// The player fires at the computer's grid. Invalid shots change nothing and say why in `lastEvent`.
-    /// A valid shot hands the turn to the computer, which answers once.
+    /// The player fires at the computer's grid. Invalid shots change nothing and say why in `lastEvent`. A valid shot hands the turn to the computer, which answers once.
     func playerFire(at point: GridPoint) {
         guard !isAIThinking else { return }
         do {
@@ -177,8 +162,7 @@ final class SoloMatch: ObservableObject {
         let generator = random
         let ai = self.ai
 
-        // The shot is chosen on a background task: GameState, the AIs and SeededGenerator are nonisolated value types.
-        // `chooseShot` is `nextShot` for every AI except the on-device model, which may have to wait for its answer.
+        // The shot is chosen on a background task: GameState, the AIs and SeededGenerator are nonisolated value types. `chooseShot` is `nextShot` for every AI except the on-device model, which may have to wait for its answer.
         let (shot, advanced) = await Task.detached(priority: .userInitiated) { () -> (GridPoint, SeededGenerator) in
             var local = generator
             let shot = await ai.chooseShot(on: position, firingAt: .me, using: &local)
@@ -190,8 +174,7 @@ final class SoloMatch: ObservableObject {
         }
 
         // The match may have been reset or finished while the AI was thinking. Only fire on the AI's own turn.
-        guard thisGeneration == generation, !Task.isCancelled,
-              game.phase == .battle, game.currentTurn == .opponent else {
+        guard thisGeneration == generation, !Task.isCancelled, game.phase == .battle, game.currentTurn == .opponent else {
             if thisGeneration == generation { isAIThinking = false }
             return
         }
@@ -216,13 +199,7 @@ final class SoloMatch: ObservableObject {
 
     private func finish() {
         guard finishedRecord == nil, let winner = game.winner else { return }
-        let record = MatchRecord(
-            strategy: settings.strategy.rawValue,
-            skillLevel: settings.skillLevel,
-            outcome: winner == .me ? .win : .loss,
-            shotCount: playerShots,
-            playerShipCells: game.myShips.flatMap(\.cells)
-        )
+        let record = MatchRecord(strategy: settings.strategy.rawValue, skillLevel: settings.skillLevel, outcome: winner == .me ? .win : .loss, shotCount: playerShots, playerShipCells: game.myShips.flatMap(\.cells))
         finishedRecord = record
         lastEvent = winner == .me ? "You win! Every enemy ship is sunk." : "You lose. Every one of your ships is sunk."
         onFinished(record)
@@ -250,22 +227,18 @@ extension SoloMatch: VoiceCommandReceiver {
     /// Runs one spoken command and answers in a sentence a voice assistant can read out (INTE-010).
     func handle(_ command: VoiceCommand) -> VoiceCommandOutcome {
         switch command {
-        case .startBattle:
-            guard game.phase == .placement, !game.myShips.isEmpty else {
+        case .startBattle: guard game.phase == .placement, !game.myShips.isEmpty else {
                 return VoiceCommandOutcome(accepted: false, spoken: "The battle cannot be started right now.")
             }
             startBattle()
             return VoiceCommandOutcome(accepted: game.phase == .battle, spoken: lastEvent)
-        case .shuffleFleet:
-            guard game.phase != .battle else {
+        case .shuffleFleet: guard game.phase != .battle else {
                 return VoiceCommandOutcome(accepted: false, spoken: "The battle has started. The fleet can no longer be shuffled.")
             }
             shuffleFleets()
             return VoiceCommandOutcome(accepted: true, spoken: lastEvent)
-        case .status:
-            return VoiceCommandOutcome(accepted: true, spoken: "\(lastEvent) \(turnSentence)")
-        case .fire:
-            guard let point = command.point else {
+        case .status: return VoiceCommandOutcome(accepted: true, spoken: "\(lastEvent) \(turnSentence)")
+        case .fire: guard let point = command.point else {
                 return VoiceCommandOutcome(accepted: false, spoken: "Rows, columns and layers start at 1.")
             }
             guard game.phase == .battle, game.currentTurn == .me, !isAIThinking else {

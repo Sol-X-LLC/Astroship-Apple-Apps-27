@@ -3,8 +3,7 @@
 //  Created for Astroship (Sol-X LLC) on 2026-12-01
 //  For support email dev@astroship.store
 //
-//  Every finished solo match with the user's own comment on it (SOFT-005, SOFT-021). Comments are saved as they
-//  are edited, so the audit trail for a failure found during qualification keeps its notes.
+//  Every finished solo match with the user's own comment on it (SOFT-005, SOFT-021). Comments are saved as they are edited, so the audit trail for a failure found during qualification keeps its notes.
 
 import SwiftUI
 
@@ -23,26 +22,15 @@ struct MatchHistoryView: View {
             }
             ForEach(history.records.reversed()) { record in
                 VStack(alignment: .leading, spacing: 4) {
-                    Text("\(record.outcome == .win ? "Win" : "Loss") vs \(record.strategy) \(record.skillLevel), \(record.shotCount) shots")
-                        .font(.headline)
-                    Text(record.date.formatted(date: .abbreviated, time: .shortened))
-                        .font(.caption)
-                    TextField("Comment", text: Binding(
-                        get: { record.comment ?? "" },
-                        set: { save($0, for: record.id) }
-                    ), axis: .vertical)
-                    .a11y(.commentField)
+                    Text("\(record.outcome == .win ? "Win" : "Loss") vs \(record.strategy) \(record.skillLevel), \(record.shotCount) shots").font(.headline)
+                    Text(record.date.formatted(date: .abbreviated, time: .shortened)).font(.caption)
+                    TextField("Comment", text: Binding(get: { record.comment ?? "" }, set: { save($0, for: record.id) }), axis: .vertical).a11y(.commentField)
                 }
             }
             #if DEBUG
-            Button("Load sample history") { loadSamples() }
-                .a11y(.loadSampleHistory)
+            Button("Load sample history") { loadSamples() }.a11y(.loadSampleHistory)
             #endif
-        }
-        .hidingListBackground()
-        .starryScreen()
-        .navigationTitle("Match History")
-        .onAppear(perform: reload)
+        }.hidingListBackground().starryScreen().navigationTitle("Match History").onAppear(perform: reload)
     }
 
     private func reload() {

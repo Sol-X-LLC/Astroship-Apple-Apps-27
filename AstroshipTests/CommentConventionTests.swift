@@ -1,9 +1,6 @@
 //  CommentConventionTests.swift
 //
-//  SOFT-026: /// comments for public functions, /* */ comments for structs and classes, and // comments for the header
-//  at the top of a file and everywhere else (D-11 defines "public function" as any function not marked private or
-//  fileprivate). The checker below reads the real source files of the app target, so a new file or function that
-//  breaks the convention fails the build's tests. The checker itself is tested on small samples, both ways.
+//  SOFT-026: /// comments for public functions, /* */ comments for structs and classes, and // comments for the header at the top of a file and everywhere else (D-11 defines "public function" as any function not marked private or fileprivate). The checker below reads the real source files of the app target, so a new file or function that breaks the convention fails the build's tests. The checker itself is tested on small samples, both ways.
 
 import XCTest
 
@@ -70,8 +67,7 @@ enum CommentConvention {
         let lines = source.components(separatedBy: "\n")
         var result: [CommentViolation] = []
 
-        if let first = lines.first(where: { !$0.trimmingCharacters(in: .whitespaces).isEmpty }),
-           let line = lines.firstIndex(of: first) {
+        if let first = lines.first(where: { !$0.trimmingCharacters(in: .whitespaces).isEmpty }), let line = lines.firstIndex(of: first) {
             let t = first.trimmingCharacters(in: .whitespaces)
             if !t.hasPrefix("//") || t.hasPrefix("///") {
                 result.append(.init(line: line + 1, message: "file must start with a // header comment"))
@@ -140,14 +136,11 @@ enum CommentConvention {
             while j < lines.count, isAttributeOnly(lines[j]) { j += 1 }
             let d = declAt[j]
             switch b.kind {
-            case .triple:
-                if !(d?.kind == .funcPublic && (d?.context == "top" || d?.context == "type")) {
+            case .triple: if !(d?.kind == .funcPublic && (d?.context == "top" || d?.context == "type")) {
                     result.append(.init(line: b.start + 1, message: "/// is only for non-private functions"))
                 }
-            case .star:
-                if d?.kind != .type { result.append(.init(line: b.start + 1, message: "/** */ is only for types")) }
-            case .plain:
-                result.append(.init(line: b.start + 1, message: "use // not /* */"))
+            case .star: if d?.kind != .type { result.append(.init(line: b.start + 1, message: "/** */ is only for types")) }
+            case .plain: result.append(.init(line: b.start + 1, message: "use // not /* */"))
             }
         }
         return result.sorted { $0.line < $1.line }
@@ -158,14 +151,11 @@ final class CommentConventionTests: XCTestCase {
 
     /// The app target's folder, found from this file's own path.
     private var sourceRoot: URL {
-        URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Astroship-Apple-Apps")
+        URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Astroship-Apple-Apps")
     }
 
     func testEverySourceFileOfTheAppFollowsTheConvention() throws {
-        let files = try XCTUnwrap(FileManager.default.enumerator(at: sourceRoot, includingPropertiesForKeys: nil))
-            .compactMap { $0 as? URL }
-            .filter { $0.pathExtension == "swift" }
+        let files = try XCTUnwrap(FileManager.default.enumerator(at: sourceRoot, includingPropertiesForKeys: nil)).compactMap { $0 as? URL }.filter { $0.pathExtension == "swift" }
         XCTAssertGreaterThan(files.count, 30, "the source tree was not found at \(sourceRoot.path)")
         var problems: [String] = []
         for file in files {
@@ -226,13 +216,7 @@ final class CommentConventionTests: XCTestCase {
         class Bare {}
         """
         let messages = Set(CommentConvention.violations(in: source).map(\.message))
-        XCTAssertEqual(messages, [
-            "file must start with a // header comment",
-            "/// is only for non-private functions",
-            "top-level type needs a /** */ comment",
-            "non-private func needs a /// comment",
-            "use // not /* */",
-        ])
+        XCTAssertEqual(messages, ["file must start with a // header comment", "/// is only for non-private functions", "top-level type needs a /** */ comment", "non-private func needs a /// comment", "use // not /* */",])
     }
 
     func testBracesInStringsDoNotConfuseTheNesting() {

@@ -12,14 +12,12 @@ final class BoardLayoutTests: XCTestCase {
     }
 
     func testTheGridAlwaysFitsTheSpaceItIsGiven() {
-        let spaces: [CGSize] = [
-            CGSize(width: 402, height: 300),   // iPhone portrait pane
+        let spaces: [CGSize] = [CGSize(width: 402, height: 300),   // iPhone portrait pane
             CGSize(width: 440, height: 380),   // iPhone landscape pane
             CGSize(width: 466, height: 678),   // Duo outer screen, points
             CGSize(width: 626, height: 890),   // Duo inner screen
             CGSize(width: 951, height: 669),   // Duo inner screen, sideways
-            CGSize(width: 100, height: 80),
-        ]
+            CGSize(width: 100, height: 80),]
         for space in spaces {
             let cell = BoardView.cellSize(fitting: space)
             let grid = gridSize(cell: cell)

@@ -1,7 +1,6 @@
 //  AIRobustnessTests.swift
 //
-//  SOFT-011 (an invalid AI move throws and changes nothing), SOFT-012 (the AI never uses hidden information),
-//  SOFT-010 (determinism), SOFT-024 (the AI never fires at revealed cells).
+//  SOFT-011 (an invalid AI move throws and changes nothing), SOFT-012 (the AI never uses hidden information), SOFT-010 (determinism), SOFT-024 (the AI never fires at revealed cells).
 
 import XCTest
 @testable import Astroship_Apple_Apps
@@ -33,11 +32,7 @@ final class AIRobustnessTests: XCTestCase {
     func testAIsDoNotTrapWhenTheBoardHasNoUnknownCells() throws {
         // Force a grid with no fog and no unhit ship: every cell revealed (e.g. by radar, SOFT-024).
         var game = try battle(opponentShipAt: [GridPoint(x: 5, y: 0), GridPoint(x: 6, y: 0)])
-        game.opponentGrid = [[[CellState]]](
-            repeating: [[CellState]](repeating: [CellState](repeating: .radar, count: GRID_CONSTANTS.WIDTH),
-                                     count: GRID_CONSTANTS.HEIGHT),
-            count: GRID_CONSTANTS.DEPTH
-        )
+        game.opponentGrid = [[[CellState]]](repeating: [[CellState]](repeating: [CellState](repeating: .radar, count: GRID_CONSTANTS.WIDTH), count: GRID_CONSTANTS.HEIGHT), count: GRID_CONSTANTS.DEPTH)
         for ai in [DumbScanAI() as any GameAI, CrissCrossAI()] {
             var random = SeededGenerator(seed: 1)
             let shot = ai.nextShot(on: game, firingAt: .opponent, using: &random)
@@ -52,8 +47,7 @@ final class AIRobustnessTests: XCTestCase {
     // MARK: - SOFT-012: hidden information
 
     func testShotsDoNotDependOnWhereUnhitShipsAreHidden() throws {
-        // Two games with the SAME shot history and DIFFERENT hidden fleets. The AI may only use revealed
-        // results, so with the same seed it must choose the same next shot.
+        // Two games with the SAME shot history and DIFFERENT hidden fleets. The AI may only use revealed results, so with the same seed it must choose the same next shot.
         let misses = (0 ..< 6).map { GridPoint(x: $0, y: 0, z: 0) }
         var a = try battle(opponentShipAt: [GridPoint(x: 10, y: 5, z: 2), GridPoint(x: 11, y: 5, z: 2)])
         var b = try battle(opponentShipAt: [GridPoint(x: 2, y: 7, z: 1), GridPoint(x: 2, y: 8, z: 1)])
@@ -68,9 +62,7 @@ final class AIRobustnessTests: XCTestCase {
             for seed in UInt64(1) ... UInt64(25) {
                 var ra = SeededGenerator(seed: seed)
                 var rb = SeededGenerator(seed: seed)
-                XCTAssertEqual(ai.nextShot(on: a, firingAt: .opponent, using: &ra),
-                               ai.nextShot(on: b, firingAt: .opponent, using: &rb),
-                               "\(ai.name) seed \(seed) leaked the hidden fleet")
+                XCTAssertEqual(ai.nextShot(on: a, firingAt: .opponent, using: &ra), ai.nextShot(on: b, firingAt: .opponent, using: &rb), "\(ai.name) seed \(seed) leaked the hidden fleet")
             }
         }
     }

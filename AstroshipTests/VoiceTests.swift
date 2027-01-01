@@ -1,15 +1,13 @@
 //  VoiceTests.swift
 //
-//  INTE-009 (the VoiceCommand seam), INTE-010 / INTE-002 (Siri play through AppIntents), D-04 (rows, columns and
-//  layers are spoken from 1). A fake driver stands in for Siri / a speech recogniser.
+//  INTE-009 (the VoiceCommand seam), INTE-010 / INTE-002 (Siri play through AppIntents), D-04 (rows, columns and layers are spoken from 1). A fake driver stands in for Siri / a speech recogniser.
 
 import AppIntents
 import XCTest
 @testable import Astroship_Apple_Apps
 
 /// A voice driver that just replays phrases, the way a speech recogniser would.
-@MainActor
-private final class FakeVoiceDriver: VoiceCommandDriver {
+@MainActor private final class FakeVoiceDriver: VoiceCommandDriver {
     var receiver: (any VoiceCommandReceiver)?
     private(set) var started = false
     private(set) var replies: [VoiceCommandOutcome] = []
@@ -49,8 +47,7 @@ final class VoiceParserTests: XCTestCase {
     }
 }
 
-@MainActor
-final class VoiceMatchTests: XCTestCase {
+@MainActor final class VoiceMatchTests: XCTestCase {
 
     private func driver(for match: SoloMatch) -> FakeVoiceDriver {
         let driver = FakeVoiceDriver()

@@ -45,12 +45,10 @@ nonisolated enum CellState: String, Codable, Equatable, CaseIterable, CustomStri
         }
     }
 
-    // What the player may see of the OPPONENT's grid: a ship that has not been hit looks exactly like fog,
-    // so the screen never shows hidden information (SOFT-012 applies the same rule to the AI).
+    // What the player may see of the OPPONENT's grid: a ship that has not been hit looks exactly like fog, so the screen never shows hidden information (SOFT-012 applies the same rule to the AI).
     var asSeenOnEnemyGrid: CellState { self == .ship ? .fog : self }
 
-    /// The full VoiceOver label for this cell at a point. Rows, columns and layers are announced from 1, the way
-    /// a person counts (DECISIONS D-04); the board itself stays zero-based.
+    /// The full VoiceOver label for this cell at a point. Rows, columns and layers are announced from 1, the way a person counts (DECISIONS D-04); the board itself stays zero-based.
     func label(at point: GridPoint) -> String {
         "\(CellState.spoken(point)), \(accessibilityLabel)"
     }
@@ -60,16 +58,9 @@ nonisolated enum CellState: String, Codable, Equatable, CaseIterable, CustomStri
         "Row \(point.y + 1), Column \(point.x + 1), Layer \(point.z + 1)"
     }
 
-    
-    /// A fresh grid: every cell `.fog`.
-    /// Indexed grid[z][y][x] — z layer outermost, then row y, then column x — so a shot (x, y, z) reads grid[z][y][x].
+
+    /// A fresh grid: every cell `.fog`. Indexed grid[z][y][x] — z layer outermost, then row y, then column x — so a shot (x, y, z) reads grid[z][y][x].
     static func freshGrid() -> [[[CellState]]] {
-        [[[CellState]]](
-            repeating: [[CellState]](
-                repeating: [CellState](repeating: .fog, count: GRID_CONSTANTS.WIDTH),
-                count: GRID_CONSTANTS.HEIGHT
-            ),
-            count: GRID_CONSTANTS.DEPTH
-        )
+        [[[CellState]]](repeating: [[CellState]](repeating: [CellState](repeating: .fog, count: GRID_CONSTANTS.WIDTH), count: GRID_CONSTANTS.HEIGHT), count: GRID_CONSTANTS.DEPTH)
     }
 }

@@ -3,15 +3,13 @@
 //  Created for Astroship (Sol-X LLC) on 2026-12-01
 //  For support email dev@astroship.store
 //
-//  Every interactive control of the app has a VoiceOver label AND a hint (INTE-004). They are listed here once,
-//  so the words are consistent, reviewable in one place, and testable: AccessibilityTests walks every case, and
-//  a source scan checks that each Button, Picker, Toggle, Slider and NavigationLink in Views/ applies `.a11y(_:)`.
+//  Every interactive control of the app has a VoiceOver label AND a hint (INTE-004). They are listed here once, so the words are consistent, reviewable in one place, and testable: AccessibilityTests walks every case, and a source scan checks that each Button, Picker, Toggle, Slider and NavigationLink in Views/ applies `.a11y(_:)`.
 
 import SwiftUI
 
 /** Each interactive control, with what VoiceOver says for it and what activating it does.
     - Labels are short names; hints say what happens. A hint never repeats the label.
-*/
+ */
 // The 2D-only toggle and layer picker were removed for the 2D-only release, so their entries are gone too.
 // TODO: Add connection to 3D UI elements for v2027.3
 enum A11yControl: CaseIterable {

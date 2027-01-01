@@ -3,16 +3,14 @@
 //  Created for Astroship (Sol-X LLC) on 2026-12-01
 //  For support email dev@astroship.store
 //
-//  Pure Swift. The ship footprints SOFT-013 asks for (I, X, T or Y per ship length 2 to 5), decided in
-//  docs/DECISIONS.md D-01 because the PRD diagram is ambiguous. Every footprint is a canonical flat shape
-//  that can be rotated and reflected anywhere on the 14x10x4 board.
+//  Pure Swift. The ship footprints SOFT-013 asks for (I, X, T or Y per ship length 2 to 5), decided in docs/DECISIONS.md D-01 because the PRD diagram is ambiguous. Every footprint is a canonical flat shape that can be rotated and reflected anywhere on the 14x10x4 board.
 
 import Foundation
 
 /** One of the four footprints the PRD names (SHIP_CONSTANTS.PHYSICAL_SHAPE).
     - I is a straight line, T has a bar with a stem, X is a plus sign, Y is a line with a side bump.
     - Which shapes a ship of a given length may take is fixed by `ShipShape.shapes(forLength:)`.
-*/
+ */
 nonisolated enum ShipShape: String, Codable, CaseIterable, Equatable {
     case I
     case X
@@ -29,21 +27,15 @@ nonisolated enum ShipShape: String, Codable, CaseIterable, Equatable {
         }
     }
 
-    /// The canonical flat cells of the shape (z is always 0), before any rotation or reflection.
-    /// Returns an empty list when this shape does not exist at `length`.
+    /// The canonical flat cells of the shape (z is always 0), before any rotation or reflection. Returns an empty list when this shape does not exist at `length`.
     func canonicalCells(length: Int) -> [GridPoint] {
         guard Self.shapes(forLength: length).contains(self) else { return [] }
         switch self {
-        case .I:
-            return (0 ..< length).map { GridPoint(x: $0, y: 0, z: 0) }
-        case .T where length == 4:
-            return [(0, 0), (1, 0), (2, 0), (1, 1)].map { GridPoint(x: $0.0, y: $0.1, z: 0) }
-        case .T:
-            return [(0, 0), (1, 0), (2, 0), (1, 1), (1, 2)].map { GridPoint(x: $0.0, y: $0.1, z: 0) }
-        case .X:
-            return [(1, 0), (0, 1), (1, 1), (2, 1), (1, 2)].map { GridPoint(x: $0.0, y: $0.1, z: 0) }
-        case .Y:
-            return [(1, 0), (1, 1), (1, 2), (1, 3), (0, 1)].map { GridPoint(x: $0.0, y: $0.1, z: 0) }
+        case .I: return (0 ..< length).map { GridPoint(x: $0, y: 0, z: 0) }
+        case .T where length == 4: return [(0, 0), (1, 0), (2, 0), (1, 1)].map { GridPoint(x: $0.0, y: $0.1, z: 0) }
+        case .T: return [(0, 0), (1, 0), (2, 0), (1, 1), (1, 2)].map { GridPoint(x: $0.0, y: $0.1, z: 0) }
+        case .X: return [(1, 0), (0, 1), (1, 1), (2, 1), (1, 2)].map { GridPoint(x: $0.0, y: $0.1, z: 0) }
+        case .Y: return [(1, 0), (1, 1), (1, 2), (1, 3), (0, 1)].map { GridPoint(x: $0.0, y: $0.1, z: 0) }
         }
     }
 }
@@ -51,7 +43,7 @@ nonisolated enum ShipShape: String, Codable, CaseIterable, Equatable {
 /** Every placement of a footprint on the board.
     - An orientation is the shape rotated and/or reflected, shifted so its smallest x, y and z are 0.
     - Orientations that lie flat in one layer come first, so a 2D-only game (SOFT-023) uses a prefix of the list.
-*/
+ */
 nonisolated enum ShipFootprint {
 
     // The 48 signed axis permutations: the 24 rotations and the 24 reflections of a cube.
@@ -77,9 +69,7 @@ nonisolated enum ShipFootprint {
         let minX = cells.map(\.x).min() ?? 0
         let minY = cells.map(\.y).min() ?? 0
         let minZ = cells.map(\.z).min() ?? 0
-        return cells
-            .map { GridPoint(x: $0.x - minX, y: $0.y - minY, z: $0.z - minZ) }
-            .sorted { ($0.z, $0.y, $0.x) < ($1.z, $1.y, $1.x) }
+        return cells.map { GridPoint(x: $0.x - minX, y: $0.y - minY, z: $0.z - minZ) }.sorted { ($0.z, $0.y, $0.x) < ($1.z, $1.y, $1.x) }
     }
 
     /// All distinct orientations of `shape` at `length`, flat ones first, in a fixed order.
@@ -106,13 +96,8 @@ nonisolated enum ShipFootprint {
         return only2D ? sorted.filter(isFlat) : sorted
     }
 
-    /// The board cells of orientation `index` with its smallest corner at `anchor`.
-    /// Returns nil when the index is invalid or any cell would fall outside the playable board.
-    static func cells(shape: ShipShape,
-                      length: Int,
-                      orientation index: Int,
-                      anchor: GridPoint,
-                      playableDepth: Int = GRID_CONSTANTS.DEPTH) -> [GridPoint]? {
+    /// The board cells of orientation `index` with its smallest corner at `anchor`. Returns nil when the index is invalid or any cell would fall outside the playable board.
+    static func cells(shape: ShipShape, length: Int, orientation index: Int, anchor: GridPoint, playableDepth: Int = GRID_CONSTANTS.DEPTH) -> [GridPoint]? {
         let all = orientations(of: shape, length: length, only2D: playableDepth == 1)
         guard all.indices.contains(index) else { return nil }
         let placed = all[index].map { GridPoint(x: anchor.x + $0.x, y: anchor.y + $0.y, z: anchor.z + $0.z) }
@@ -121,8 +106,7 @@ nonisolated enum ShipFootprint {
     }
 }
 
-/** The seven ships every fleet has (SOFT-013), as lengths 2 to 5. The player chooses each ship's shape.
-*/
+/** The seven ships every fleet has (SOFT-013), as lengths 2 to 5. The player chooses each ship's shape. */
 nonisolated enum FleetSpec {
     static let lengths = [2, 2, 3, 3, 4, 4, 5]
 }

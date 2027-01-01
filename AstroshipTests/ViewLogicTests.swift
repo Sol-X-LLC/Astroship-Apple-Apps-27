@@ -1,9 +1,6 @@
 //  ViewLogicTests.swift
 //
-//  MECH-002 / INTE-007 (finger, Pencil and pointer share one input path), INTE-004 (every control has a VoiceOver
-//  label and hint), INTE-006 (Dynamic Type for cell glyphs), INTE-008 (adaptive layout, D-06), ELEC-005 (dark
-//  starry look on every screen). The view tests read the view source for the structural rules, and test the pure
-//  geometry directly.
+//  MECH-002 / INTE-007 (finger, Pencil and pointer share one input path), INTE-004 (every control has a VoiceOver label and hint), INTE-006 (Dynamic Type for cell glyphs), INTE-008 (adaptive layout, D-06), ELEC-005 (dark starry look on every screen). The view tests read the view source for the structural rules, and test the pure geometry directly.
 
 import XCTest
 @testable import Astroship_Apple_Apps
@@ -66,8 +63,7 @@ final class BoardGeometryTests: XCTestCase {
             for compact in [true, false] {
                 let gap: CGFloat = 12, title: CGFloat = 28
                 let side = BoardGeometry.arrangement(size: size, horizontalCompact: compact) == .sideBySide
-                let pane = side ? CGSize(width: (size.width - gap) / 2, height: size.height - title)
-                                : CGSize(width: size.width, height: (size.height - gap) / 2 - title)
+                let pane = side ? CGSize(width: (size.width - gap) / 2, height: size.height - title) : CGSize(width: size.width, height: (size.height - gap) / 2 - title)
                 let cell = BoardView.cellSize(fitting: pane)
                 let gridWidth = CGFloat(GRID_CONSTANTS.WIDTH) * cell + CGFloat(GRID_CONSTANTS.WIDTH - 1) * BoardView.spacing
                 let gridHeight = CGFloat(GRID_CONSTANTS.HEIGHT) * cell + CGFloat(GRID_CONSTANTS.HEIGHT - 1) * BoardView.spacing
@@ -83,14 +79,11 @@ final class BoardGeometryTests: XCTestCase {
 final class AccessibilityCatalogTests: XCTestCase {
 
     private var viewsDirectory: URL {
-        URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Astroship-Apple-Apps/Views")
+        URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Astroship-Apple-Apps/Views")
     }
 
     private func viewSources() throws -> [(name: String, lines: [String])] {
-        try FileManager.default.contentsOfDirectory(at: viewsDirectory, includingPropertiesForKeys: nil)
-            .filter { $0.pathExtension == "swift" }
-            .map { ($0.lastPathComponent, try String(contentsOf: $0, encoding: .utf8).components(separatedBy: "\n")) }
+        try FileManager.default.contentsOfDirectory(at: viewsDirectory, includingPropertiesForKeys: nil).filter { $0.pathExtension == "swift" }.map { ($0.lastPathComponent, try String(contentsOf: $0, encoding: .utf8).components(separatedBy: "\n")) }
     }
 
     func testEveryControlHasADistinctLabelAndAHintThatDoesNotJustRepeatIt() {
@@ -104,8 +97,7 @@ final class AccessibilityCatalogTests: XCTestCase {
         }
     }
 
-    /// INTE-004: every Button, Picker, Toggle, Slider, TextField and NavigationLink in Views/ gets its label and hint
-    /// from the catalog (`.a11y(`) or sets `.accessibilityHint` itself, within the next dozen lines.
+    /// INTE-004: every Button, Picker, Toggle, Slider, TextField and NavigationLink in Views/ gets its label and hint from the catalog (`.a11y(`) or sets `.accessibilityHint` itself, within the next dozen lines.
     func testEveryInteractiveControlInTheViewsHasALabelAndHint() throws {
         let controlStart = try NSRegularExpression(pattern: #"\b(Button|Picker|Toggle|Slider|TextField|NavigationLink)\s*\("#)
         var missing: [String] = []
@@ -113,8 +105,7 @@ final class AccessibilityCatalogTests: XCTestCase {
         for (name, lines) in try viewSources() {
             for (index, line) in lines.enumerated() {
                 let trimmed = line.trimmingCharacters(in: .whitespaces)
-                guard !trimmed.hasPrefix("//"), !trimmed.hasPrefix("///"),
-                      controlStart.firstMatch(in: line, range: NSRange(line.startIndex..., in: line)) != nil else { continue }
+                guard !trimmed.hasPrefix("//"), !trimmed.hasPrefix("///"), controlStart.firstMatch(in: line, range: NSRange(line.startIndex..., in: line)) != nil else { continue }
                 found += 1
                 let window = lines[index ..< min(lines.count, index + 12)].joined(separator: "\n")
                 if !(window.contains(".a11y(") || window.contains(".accessibilityHint(")) {

@@ -1,9 +1,6 @@
 //  GameCenterResilienceTests.swift
 //
-//  Round 3 (2026-12-05): Game Center is optional. Whatever GameKit does at launch or during play (answers "not signed
-//  in", rejects the app as it does for a missing entitlement, never answers, answers from a background queue, answers
-//  twice) the app must end in a state the lobby can show, never in a trap. The tests drive the real GameCenterSDK and
-//  MatchMaking through the GameCenterBackend seam. The entitlement tests read the real project file.
+//  Round 3 (2026-12-05): Game Center is optional. Whatever GameKit does at launch or during play (answers "not signed in", rejects the app as it does for a missing entitlement, never answers, answers from a background queue, answers twice) the app must end in a state the lobby can show, never in a trap. The tests drive the real GameCenterSDK and MatchMaking through the GameCenterBackend seam. The entitlement tests read the real project file.
 
 import GameKit
 import XCTest
@@ -17,8 +14,7 @@ private final class ScriptedBackend: GameCenterBackend, @unchecked Sendable {
     private var player: GameCenterPlayer?
     private let onStart: @Sendable (@escaping @Sendable (GameCenterAuthUpdate) -> Void) -> Void
 
-    init(player: GameCenterPlayer? = nil,
-         onStart: @escaping @Sendable (@escaping @Sendable (GameCenterAuthUpdate) -> Void) -> Void = { _ in }) {
+    init(player: GameCenterPlayer? = nil, onStart: @escaping @Sendable (@escaping @Sendable (GameCenterAuthUpdate) -> Void) -> Void = { _ in }) {
         self.player = player
         self.onStart = onStart
     }
@@ -39,14 +35,12 @@ private final class ScriptedBackend: GameCenterBackend, @unchecked Sendable {
 }
 
 private func gkError(_ code: GKError.Code, _ text: String? = nil) -> NSError {
-    NSError(domain: GKErrorDomain, code: code.rawValue,
-            userInfo: text.map { [NSLocalizedDescriptionKey: $0] } ?? [:])
+    NSError(domain: GKErrorDomain, code: code.rawValue, userInfo: text.map { [NSLocalizedDescriptionKey: $0] } ?? [:])
 }
 
 private let ada = GameCenterPlayer(name: "Ada", id: "G:1234")
 
-@MainActor
-final class GameCenterSignInTests: XCTestCase {
+@MainActor final class GameCenterSignInTests: XCTestCase {
     private func makeSDK(_ backend: GameCenterBackend) -> GameCenterSDK {
         GameCenterSDK(backend: backend, watchdogTimeout: .seconds(15), sleeper: { _ in })
     }
@@ -57,8 +51,7 @@ final class GameCenterSignInTests: XCTestCase {
         XCTAssertTrue(condition(), "the condition never became true", file: file, line: line)
     }
 
-    // The launch case from the report: GameKit never answers (it timed out waiting for accountsd for ~10 s in the
-    // simulator). The lobby must not say "Connecting…" forever.
+    // The launch case from the report: GameKit never answers (it timed out waiting for accountsd for ~10 s in the simulator). The lobby must not say "Connecting…" forever.
     func testSilentGameKitIsGivenUpOnAndTryAgainIsOffered() async {
         let sdk = makeSDK(ScriptedBackend())
         sdk.authenticate()
@@ -178,8 +171,7 @@ private final class LockedBox<Value>: @unchecked Sendable {
     func get() -> Value { lock.withLock { value } }
 }
 
-@MainActor
-final class GameCenterMatchmakingGuardTests: XCTestCase {
+@MainActor final class GameCenterMatchmakingGuardTests: XCTestCase {
     func testFindingAnOpponentWhileSignedOutReportsInsteadOfTrapping() {
         let matchmaking = MatchMaking(backend: ScriptedBackend())
         matchmaking.findOpponent()
@@ -256,8 +248,7 @@ final class GameCenterReportingResilienceTests: XCTestCase {
     private let win = MatchRecord(strategy: "CrissCross", skillLevel: 10, outcome: .win, shotCount: 77)
 
     func testAnyGameKitErrorBecomesAMessageNotACrash() async {
-        for error in [gkError(.gameUnrecognized), gkError(.notAuthenticated), gkError(.communicationsFailure),
-                      NSError(domain: NSURLErrorDomain, code: NSURLErrorNotConnectedToInternet)] {
+        for error in [gkError(.gameUnrecognized), gkError(.notAuthenticated), gkError(.communicationsFailure), NSError(domain: NSURLErrorDomain, code: NSURLErrorNotConnectedToInternet)] {
             var progress = PlayerProgress()
             progress.recordSoloResult(.win)
             let message = await reportToGameCenter(win, progress: progress, using: ThrowingReporter(error: error))
@@ -297,8 +288,7 @@ final class GameCenterEntitlementWiringTests: XCTestCase {
     func testTheAppTargetSignsWithTheGameCenterEntitlementInBothConfigurations() throws {
         for configuration in ["Debug", "Release"] {
             let block = try settings(for: "\(configuration) configuration for PBXNativeTarget \"Astroship-Apple-Apps\"")
-            XCTAssertTrue(block.contains("CODE_SIGN_ENTITLEMENTS = \"\(Self.entitlementsPath)\";"),
-                          "\(configuration): CODE_SIGN_ENTITLEMENTS is not set to the Game Center entitlements file")
+            XCTAssertTrue(block.contains("CODE_SIGN_ENTITLEMENTS = \"\(Self.entitlementsPath)\";"), "\(configuration): CODE_SIGN_ENTITLEMENTS is not set to the Game Center entitlements file")
         }
     }
 
@@ -323,8 +313,7 @@ final class GameCenterEntitlementWiringTests: XCTestCase {
         var offenders: [String] = []
         for case let url as URL in files where url.pathExtension == "swift" && url.lastPathComponent != "GameCenterBackend.swift" {
             let text = try String(contentsOf: url, encoding: .utf8)
-            for needle in ["authenticateHandler =", "GKLocalPlayer.local.gamePlayerID", "GKLocalPlayer.local.displayName"]
-            where text.contains(needle) { offenders.append("\(url.lastPathComponent): \(needle)") }
+            for needle in ["authenticateHandler =", "GKLocalPlayer.local.gamePlayerID", "GKLocalPlayer.local.displayName"] where text.contains(needle) { offenders.append("\(url.lastPathComponent): \(needle)") }
         }
         XCTAssertEqual(offenders, [])
     }

@@ -5,41 +5,23 @@
 //
 //  Phase 1, first piece. The pure rules of an Astroship match.
 //
-//  Pure Swift — no SwiftUI, no GameKit, no SwiftData — so it
-//  can be unit-tested without a device (SYSA-001) and reused
-//  by solo play, Game Center multiplayer, and a future tvOS
-//  target without touching the rules.
+//  Pure Swift — no SwiftUI, no GameKit, no SwiftData — so it can be unit-tested without a device (SYSA-001) and reused by solo play, Game Center multiplayer, and a future tvOS target without touching the rules.
 //
-//  What it owns: placement, firing, sinking, turn order, and
-//  win detection, on two 14x10x4 grids (mine + opponent's).
-//  What it does NOT own: the UI, the AI that picks shots
-//  (GameAI protocol, next piece), or the transport that
-//  carries moves (GameKit / MoveCodec, Phase 2).
+//  What it owns: placement, firing, sinking, turn order, and win detection, on two 14x10x4 grids (mine + opponent's). What it does NOT own: the UI, the AI that picks shots (GameAI protocol, next piece), or the transport that carries moves (GameKit / MoveCodec, Phase 2).
 //
 //  Two rules the architecture doc sets, enforced here:
-//  1. Never trust a peer. Every shot is validated against
-//     this state — in bounds, unshot, and on your turn —
-//     before anything is applied. Invalid moves throw
-//     and change nothing.
-//  2. GameState does not invent ship shapes. A ship is
-//     placed by giving its exact cells; GameState checks
-//     the count matches the ship's length, every cell is
-//     in bounds, and no cell overlaps another ship. The
-//     T / X / Y footprints themselves are still an open
-//     design question (architecture doc §7) — the caller
-//     (PlacementView / AI) supplies the cells for a shape.
+//  1. Never trust a peer. Every shot is validated against this state — in bounds, unshot, and on your turn — before anything is applied. Invalid moves throw and change nothing.
+//  2. GameState does not invent ship shapes. A ship is placed by giving its exact cells; GameState checks the count matches the ship's length, every cell is in bounds, and no cell overlaps another ship. The T / X / Y footprints themselves are still an open design question (architecture doc §7) — the caller (PlacementView / AI) supplies the cells for a shape.
 
 import Foundation
 
-/** Which side of the match a grid, a ship, or a turn belongs to.
-*/
+/** Which side of the match a grid, a ship, or a turn belongs to. */
 nonisolated enum Side: String, Codable, Equatable {
     case me
     case opponent
 }
 
-/** Where a match is in its lifecycle.
-*/
+/** Where a match is in its lifecycle. */
 nonisolated enum GamePhase: Codable, Equatable {
     // Ships are being placed. No shots yet.
     case placement
@@ -49,9 +31,7 @@ nonisolated enum GamePhase: Codable, Equatable {
     case over(winner: Side)
 }
 
-/** One ship on the board: its asset plus the exact cells
-    it occupies and which of those have been hit.
-*/
+/** One ship on the board: its asset plus the exact cells it occupies and which of those have been hit. */
 nonisolated struct PlacedShip: Codable, Equatable {
     var asset: ShipAsset
     var cells: [GridPoint]
@@ -69,8 +49,7 @@ nonisolated struct PlacedShip: Codable, Equatable {
     }
 }
 
-/** What a fired shot did.
-*/
+/** What a fired shot did. */
 nonisolated enum ShotResult: Equatable {
     // The shot found no ship.
     case miss
@@ -98,28 +77,17 @@ nonisolated enum GameStateError: Error, LocalizedError, Equatable {
 
     var errorDescription: String? {
         switch self {
-        case let .outOfBounds(point):
-            "\(point) is outside the \(GRID_CONSTANTS.WIDTH)x\(GRID_CONSTANTS.HEIGHT)x\(GRID_CONSTANTS.DEPTH) board."
-        case let .overlappingShip(point):
-            "\(point) is already occupied by a ship."
-        case let .wrongLength(expected, actual):
-            "Ship needs \(expected) cells, got \(actual)."
-        case let .invalidShipLength(length):
-            "A ship is \(SHIP_CONSTANTS.MIN_SHIP_LENGTH) to \(SHIP_CONSTANTS.MAX_SHIP_LENGTH) cells long, not \(length)."
-        case .disconnectedShip:
-            "A ship's cells must touch each other."
-        case .tooManyShips:
-            "All \(GRID_CONSTANTS.MAX_NUMBER_OF_SHIPS) ships are already placed."
-        case let .alreadyFired(point):
-            "\(point) has already been fired at."
-        case .notInPlacement:
-            "Ships can only be placed before the battle starts."
-        case .notInBattle:
-            "Shots can only be fired once the battle has started."
-        case .noShipsPlaced:
-            "Both sides need at least one ship placed before the battle starts."
-        case .notYourTurn:
-            "It is not your turn to fire."
+        case let .outOfBounds(point): "\(point) is outside the \(GRID_CONSTANTS.WIDTH)x\(GRID_CONSTANTS.HEIGHT)x\(GRID_CONSTANTS.DEPTH) board."
+        case let .overlappingShip(point): "\(point) is already occupied by a ship."
+        case let .wrongLength(expected, actual): "Ship needs \(expected) cells, got \(actual)."
+        case let .invalidShipLength(length): "A ship is \(SHIP_CONSTANTS.MIN_SHIP_LENGTH) to \(SHIP_CONSTANTS.MAX_SHIP_LENGTH) cells long, not \(length)."
+        case .disconnectedShip: "A ship's cells must touch each other."
+        case .tooManyShips: "All \(GRID_CONSTANTS.MAX_NUMBER_OF_SHIPS) ships are already placed."
+        case let .alreadyFired(point): "\(point) has already been fired at."
+        case .notInPlacement: "Ships can only be placed before the battle starts."
+        case .notInBattle: "Shots can only be fired once the battle has started."
+        case .noShipsPlaced: "Both sides need at least one ship placed before the battle starts."
+        case .notYourTurn: "It is not your turn to fire."
         }
     }
 }
@@ -135,8 +103,7 @@ nonisolated struct GameState: Codable, Equatable {
     var phase: GamePhase
     // Whose shot it is. `.me` starts the battle.
     var currentTurn: Side
-    // How many layers the match uses: `GRID_CONSTANTS.DEPTH`, or `GRID_CONSTANTS.ONLY_2D_DEPTH` (1) for a
-    // 2D-only match (SOFT-023). Ships and shots outside the playable layers are rejected.
+    // How many layers the match uses: `GRID_CONSTANTS.DEPTH`, or `GRID_CONSTANTS.ONLY_2D_DEPTH` (1) for a 2D-only match (SOFT-023). Ships and shots outside the playable layers are rejected.
     var playableDepth: Int
 
     init(playableDepth: Int = GRID_CONSTANTS.DEPTH) {
@@ -163,13 +130,9 @@ nonisolated struct GameState: Codable, Equatable {
 
     /// Places a ship on the given side's grid.
     /// - Parameters:
-    ///   - asset: the ship to place. Its `gridLocation` is set
-    ///     to the first cell as the ship's origin.
-    ///   - cells: the exact cells the ship occupies. The count
-    ///     must equal `asset.length`; the shape they form is
-    ///     the caller's choice (I / X / T / Y).
-    ///   - forOpponent: false places on my grid, true on the
-    ///     opponent's grid.
+    /// - asset: the ship to place. Its `gridLocation` is set to the first cell as the ship's origin.
+    /// - cells: the exact cells the ship occupies. The count must equal `asset.length`; the shape they form is the caller's choice (I / X / T / Y).
+    /// - forOpponent: false places on my grid, true on the opponent's grid.
     mutating func placeShip(_ asset: ShipAsset, at cells: [GridPoint], forOpponent: Bool = false) throws {
         guard phase == .placement else {
             throw GameStateError.notInPlacement
@@ -181,19 +144,9 @@ nonisolated struct GameState: Codable, Equatable {
         }
     }
 
-    // Static on purpose: a mutating method may not pass its own
-    // stored properties as inout to another method on self
-    // (Swift's exclusivity rule). A static helper that only
-    // touches the grid and ships handed to it has no such overlap.
-    private static func placeShipOnGrid(
-        _ asset: ShipAsset,
-        at cells: [GridPoint],
-        grid: inout [[[CellState]]],
-        ships: inout [PlacedShip],
-        depth: Int
-    ) throws {
-        // Never trust the caller (a peer, the AI, or a view): a ship of length 0 has no cells to hit, so it
-        // can never sink and the match could never end; a ship longer than 5 breaks the fleet rules (SOFT-013).
+    // Static on purpose: a mutating method may not pass its own stored properties as inout to another method on self (Swift's exclusivity rule). A static helper that only touches the grid and ships handed to it has no such overlap.
+    private static func placeShipOnGrid(_ asset: ShipAsset, at cells: [GridPoint], grid: inout [[[CellState]]], ships: inout [PlacedShip], depth: Int) throws {
+        // Never trust the caller (a peer, the AI, or a view): a ship of length 0 has no cells to hit, so it can never sink and the match could never end; a ship longer than 5 breaks the fleet rules (SOFT-013).
         guard (SHIP_CONSTANTS.MIN_SHIP_LENGTH...SHIP_CONSTANTS.MAX_SHIP_LENGTH).contains(asset.length) else {
             throw GameStateError.invalidShipLength(asset.length)
         }
@@ -231,22 +184,14 @@ nonisolated struct GameState: Codable, Equatable {
         ships.append(PlacedShip(asset: placedAsset, cells: cells))
     }
 
-    // True when every cell can be reached from the first one by steps to a face-touching neighbour
-    // (left, right, up, down, into or out of the screen). Every footprint, I / X / T / Y, is connected.
+    // True when every cell can be reached from the first one by steps to a face-touching neighbour (left, right, up, down, into or out of the screen). Every footprint, I / X / T / Y, is connected.
     private static func isConnected(_ cells: [GridPoint]) -> Bool {
         guard let first = cells.first else { return false }
         let all = Set(cells)
         var reached: Set<GridPoint> = [first]
         var frontier = [first]
         while let point = frontier.popLast() {
-            let touching = [
-                GridPoint(x: point.x - 1, y: point.y, z: point.z),
-                GridPoint(x: point.x + 1, y: point.y, z: point.z),
-                GridPoint(x: point.x, y: point.y - 1, z: point.z),
-                GridPoint(x: point.x, y: point.y + 1, z: point.z),
-                GridPoint(x: point.x, y: point.y, z: point.z - 1),
-                GridPoint(x: point.x, y: point.y, z: point.z + 1),
-            ]
+            let touching = [GridPoint(x: point.x - 1, y: point.y, z: point.z), GridPoint(x: point.x + 1, y: point.y, z: point.z), GridPoint(x: point.x, y: point.y - 1, z: point.z), GridPoint(x: point.x, y: point.y + 1, z: point.z), GridPoint(x: point.x, y: point.y, z: point.z - 1), GridPoint(x: point.x, y: point.y, z: point.z + 1),]
             for next in touching where all.contains(next) && reached.insert(next).inserted {
                 frontier.append(next)
             }
@@ -254,9 +199,7 @@ nonisolated struct GameState: Codable, Equatable {
         return reached.count == all.count
     }
 
-    /// Ends placement and starts the battle. Both sides need
-    /// at least one ship placed. The PlacementView enforces
-    /// all seven ships; GameState only requires a playable game.
+    /// Ends placement and starts the battle. Both sides need at least one ship placed. The PlacementView enforces all seven ships; GameState only requires a playable game.
     mutating func beginBattle() throws {
         guard phase == .placement else {
             throw GameStateError.notInPlacement
@@ -272,13 +215,9 @@ nonisolated struct GameState: Codable, Equatable {
 
     /// Fires a shot.
     /// - Parameters:
-    ///   - point: the cell to shoot at.
-    ///   - atOpponent: true fires at the opponent's grid
-    ///     (my shot), false fires at my grid (their shot).
-    /// - Returns: whether the shot missed, hit, or sank a ship.
-    /// Throws without changing anything when the shot is
-    /// invalid: wrong phase, out of bounds, already fired,
-    /// or not the firer's turn.
+    /// - point: the cell to shoot at.
+    /// - atOpponent: true fires at the opponent's grid (my shot), false fires at my grid (their shot).
+    /// - Returns: whether the shot missed, hit, or sank a ship. Throws without changing anything when the shot is invalid: wrong phase, out of bounds, already fired, or not the firer's turn.
     mutating func fire(at point: GridPoint, atOpponent: Bool = true) throws -> ShotResult {
         guard phase == .battle else {
             throw GameStateError.notInBattle
@@ -306,27 +245,16 @@ nonisolated struct GameState: Codable, Equatable {
     }
 
     // Static for the same exclusivity reason as placeShipOnGrid.
-    private static func fireOnGrid(
-        at point: GridPoint,
-        grid: inout [[[CellState]]],
-        ships: inout [PlacedShip],
-        depth: Int
-    ) throws -> ShotResult {
+    private static func fireOnGrid(at point: GridPoint, grid: inout [[[CellState]]], ships: inout [PlacedShip], depth: Int) throws -> ShotResult {
         guard point.isPlayable(depth: depth) else {
             throw GameStateError.outOfBounds(point)
         }
         switch grid[point.z][point.y][point.x] {
-        // `.hit` / `.miss` were already shot. `.radar` / `.empty`
-        // are already-resolved knowledge (revealed, no shot needed),
-        // so firing there is also rejected — the radar move itself,
-        // and what it reveals, is a Phase 2 decision.
-        case .hit, .miss, .radar, .empty:
-            throw GameStateError.alreadyFired(point)
-        case .fog:
-            grid[point.z][point.y][point.x] = .miss
+        // `.hit` / `.miss` were already shot. `.radar` / `.empty` are already-resolved knowledge (revealed, no shot needed), so firing there is also rejected — the radar move itself, and what it reveals, is a Phase 2 decision.
+        case .hit, .miss, .radar, .empty: throw GameStateError.alreadyFired(point)
+        case .fog: grid[point.z][point.y][point.x] = .miss
             return .miss
-        case .ship:
-            grid[point.z][point.y][point.x] = .hit
+        case .ship: grid[point.z][point.y][point.x] = .hit
             for index in ships.indices where ships[index].cells.contains(point) {
                 ships[index].hits.insert(point)
                 if ships[index].isSunk {
@@ -334,9 +262,7 @@ nonisolated struct GameState: Codable, Equatable {
                 }
                 return .hit
             }
-            // A `.ship` cell with no ship claiming it is a
-            // corrupted state, not a playable one. Treat it
-            // as a hit rather than crashing.
+            // A `.ship` cell with no ship claiming it is a corrupted state, not a playable one. Treat it as a hit rather than crashing.
             return .hit
         }
     }

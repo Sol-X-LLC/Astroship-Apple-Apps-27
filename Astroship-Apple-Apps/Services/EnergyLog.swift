@@ -3,16 +3,12 @@
 //  Created for Astroship (Sol-X LLC) on 2026-12-01
 //  For support email dev@astroship.store
 //
-//  Samples what an iPhone exposes about a running match (thermal state, Low Power Mode, CPU time, memory) once a
-//  second and exports it as CSV (ELEC-001, ELEC-002). IMPORTANT: this is not a wattage meter. The 5 W / 7 W limits
-//  of ELEC-001 are measured with Xcode Instruments' Energy Log on a physical iPhone over 30 minutes; the CSV from
-//  this helper is the in-app evidence to read next to that trace. It never reports a power figure.
+//  Samples what an iPhone exposes about a running match (thermal state, Low Power Mode, CPU time, memory) once a second and exports it as CSV (ELEC-001, ELEC-002). IMPORTANT: this is not a wattage meter. The 5 W / 7 W limits of ELEC-001 are measured with Xcode Instruments' Energy Log on a physical iPhone over 30 minutes; the CSV from this helper is the in-app evidence to read next to that trace. It never reports a power figure.
 
 import Combine
 import Foundation
 
-/** One reading.
-*/
+/** One reading. */
 nonisolated struct EnergySample: Codable, Equatable {
     var date: Date
     // `ProcessInfo.ThermalState` as text: nominal, fair, serious or critical.
@@ -24,15 +20,13 @@ nonisolated struct EnergySample: Codable, Equatable {
     var memoryBytes: UInt64
 }
 
-/** Takes one reading. The system probe reads the process; a test passes its own.
-*/
+/** Takes one reading. The system probe reads the process; a test passes its own. */
 nonisolated protocol EnergyProbe: Sendable {
     /// Reads the process now.
     func sample(at date: Date) -> EnergySample
 }
 
-/** Reads the real process.
-*/
+/** Reads the real process. */
 nonisolated struct SystemEnergyProbe: EnergyProbe {
     /// Reads CPU time, memory, thermal state and Low Power Mode.
     func sample(at date: Date) -> EnergySample {
@@ -40,13 +34,7 @@ nonisolated struct SystemEnergyProbe: EnergyProbe {
         getrusage(RUSAGE_SELF, &usage)
         let cpu = Double(usage.ru_utime.tv_sec) + Double(usage.ru_utime.tv_usec) / 1e6
             + Double(usage.ru_stime.tv_sec) + Double(usage.ru_stime.tv_usec) / 1e6
-        return EnergySample(
-            date: date,
-            thermalState: ThermalPolicy.name(of: ProcessInfo.processInfo.thermalState),
-            lowPowerMode: ProcessInfo.processInfo.isLowPowerModeEnabled,
-            cpuSeconds: cpu,
-            memoryBytes: Self.footprint()
-        )
+        return EnergySample(date: date, thermalState: ThermalPolicy.name(of: ProcessInfo.processInfo.thermalState), lowPowerMode: ProcessInfo.processInfo.isLowPowerModeEnabled, cpuSeconds: cpu, memoryBytes: Self.footprint())
     }
 
     // Resident memory from the kernel's task info; 0 if the call fails.
@@ -63,11 +51,9 @@ nonisolated struct SystemEnergyProbe: EnergyProbe {
 }
 
 /** Collects samples while a match is played and exports them.
-    - Ceiling: 1 sample per second for a 30-minute match is 1,800 samples; 3,600 keeps a full hour, about 250 KB of
-      CSV. Past that the oldest samples drop, so the log can never grow without bound.
-*/
-@MainActor
-final class EnergyLog: ObservableObject {
+    - Ceiling: 1 sample per second for a 30-minute match is 1,800 samples; 3,600 keeps a full hour, about 250 KB of CSV. Past that the oldest samples drop, so the log can never grow without bound.
+ */
+@MainActor final class EnergyLog: ObservableObject {
     static let maxSamples = 3_600
 
     @Published private(set) var samples: [EnergySample] = []
@@ -121,8 +107,7 @@ final class EnergyLog: ObservableObject {
         let formatter = ISO8601DateFormatter()
         var lines = ["time,thermal_state,low_power_mode,cpu_seconds,memory_bytes"]
         for sample in samples {
-            lines.append("\(formatter.string(from: sample.date)),\(sample.thermalState),\(sample.lowPowerMode),"
-                + "\(String(format: "%.3f", sample.cpuSeconds)),\(sample.memoryBytes)")
+            lines.append("\(formatter.string(from: sample.date)),\(sample.thermalState),\(sample.lowPowerMode)," + "\(String(format: "%.3f", sample.cpuSeconds)),\(sample.memoryBytes)")
         }
         return lines.joined(separator: "\n") + "\n"
     }

@@ -1,8 +1,6 @@
 //  EmberShipSkinTests.swift
 //
-//  The Ember ship skin (ShipSkins/Ember sprites): rank maps smallest-to-largest onto
-//  ember-ship-01...07, a hit ship wears the white-hot finish (08...14), a sunk ship
-//  the grey finish (15...21), and every name matches a sprite in the asset catalog.
+//  The Ember ship skin (ShipSkins/Ember sprites): rank maps smallest-to-largest onto ember-ship-01...07, a hit ship wears the white-hot finish (08...14), a sunk ship the grey finish (15...21), and every name matches a sprite in the asset catalog.
 
 import XCTest
 @testable import Astroship_Apple_Apps

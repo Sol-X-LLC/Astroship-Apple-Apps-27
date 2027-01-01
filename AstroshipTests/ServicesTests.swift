@@ -1,8 +1,6 @@
 //  ServicesTests.swift
 //
-//  ELEC-001/002 (EnergyLog), ELEC-006 (ThermalMonitor), ELEC-009 / SYSA-005 (backend client, OFF by default),
-//  SYSA-004 (Game Center leaderboards and achievements), INTE-011 (sandbox tester note only in debug builds).
-//  The energy and thermal tests check the CODE. They say nothing about watts or heat on a real device.
+//  ELEC-001/002 (EnergyLog), ELEC-006 (ThermalMonitor), ELEC-009 / SYSA-005 (backend client, OFF by default), SYSA-004 (Game Center leaderboards and achievements), INTE-011 (sandbox tester note only in debug builds). The energy and thermal tests check the CODE. They say nothing about watts or heat on a real device.
 
 import XCTest
 @testable import Astroship_Apple_Apps
@@ -28,13 +26,11 @@ final class ThermalPolicyTests: XCTestCase {
     }
 
     func testNamesAreWords() {
-        XCTAssertEqual([ProcessInfo.ThermalState.nominal, .fair, .serious, .critical].map(ThermalPolicy.name(of:)),
-                       ["nominal", "fair", "serious", "critical"])
+        XCTAssertEqual([ProcessInfo.ThermalState.nominal, .fair, .serious, .critical].map(ThermalPolicy.name(of:)), ["nominal", "fair", "serious", "critical"])
     }
 }
 
-@MainActor
-final class ThermalMonitorTests: XCTestCase {
+@MainActor final class ThermalMonitorTests: XCTestCase {
     func testMonitorFollowsTheInjectedStateAndNotifications() async {
         var state = ProcessInfo.ThermalState.nominal
         var lowPower = false
@@ -66,13 +62,11 @@ final class ThermalMonitorTests: XCTestCase {
 
 private struct ScriptedProbe: EnergyProbe {
     func sample(at date: Date) -> EnergySample {
-        EnergySample(date: date, thermalState: "fair", lowPowerMode: false,
-                     cpuSeconds: date.timeIntervalSince1970.truncatingRemainder(dividingBy: 1000), memoryBytes: 123_456)
+        EnergySample(date: date, thermalState: "fair", lowPowerMode: false, cpuSeconds: date.timeIntervalSince1970.truncatingRemainder(dividingBy: 1000), memoryBytes: 123_456)
     }
 }
 
-@MainActor
-final class EnergyLogTests: XCTestCase {
+@MainActor final class EnergyLogTests: XCTestCase {
     func testRecordsAndExportsCSVWithAHeader() throws {
         let log = EnergyLog(probe: ScriptedProbe())
         log.record(at: Date(timeIntervalSince1970: 1_800_000_000))
@@ -184,8 +178,7 @@ final class GameCenterReportingTests: XCTestCase {
         progress.recordSoloResult(.win)
         let win = MatchRecord(strategy: "CrissCross", skillLevel: 10, outcome: .win, shotCount: 77)
         let plan = GameCenterCatalog.plan(after: win, progress: progress)
-        XCTAssertEqual(plan.scores, [LeaderboardScore(leaderboardID: GameCenterCatalog.fewestShotsLeaderboard, value: 77),
-                                     LeaderboardScore(leaderboardID: GameCenterCatalog.soloWinsLeaderboard, value: 1)])
+        XCTAssertEqual(plan.scores, [LeaderboardScore(leaderboardID: GameCenterCatalog.fewestShotsLeaderboard, value: 77), LeaderboardScore(leaderboardID: GameCenterCatalog.soloWinsLeaderboard, value: 1)])
         XCTAssertEqual(plan.achievements.map(\.id), [GameCenterCatalog.firstVictory.id, GameCenterCatalog.tenVictories.id, GameCenterCatalog.beatLevelTen.id])
         XCTAssertEqual(plan.achievements[1].percentComplete, 10)
 

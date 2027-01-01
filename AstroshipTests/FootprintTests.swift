@@ -1,7 +1,6 @@
 //  FootprintTests.swift
 //
-//  SOFT-013: every ship is an I, X, T or Y footprint with exactly as many cells as its length (D-01),
-//  placed by hand through PlacementModel or by the AI, inside the board, without overlap.
+//  SOFT-013: every ship is an I, X, T or Y footprint with exactly as many cells as its length (D-01), placed by hand through PlacementModel or by the AI, inside the board, without overlap.
 
 import XCTest
 @testable import Astroship_Apple_Apps
@@ -40,8 +39,7 @@ final class FootprintTests: XCTestCase {
         }
     }
 
-    /// Orientation counts follow from the symmetry of each shape: 2D (rotations and reflections in the plane)
-    /// and 3D (the 48 signed axis permutations divided by the shape's symmetry group).
+    /// Orientation counts follow from the symmetry of each shape: 2D (rotations and reflections in the plane) and 3D (the 48 signed axis permutations divided by the shape's symmetry group).
     func testOrientationCounts() {
         let expected2D: [(ShipShape, Int, Int)] = [(.I, 2, 2), (.I, 5, 2), (.T, 4, 4), (.T, 5, 4), (.X, 5, 1), (.Y, 5, 8)]
         for (shape, length, count) in expected2D {

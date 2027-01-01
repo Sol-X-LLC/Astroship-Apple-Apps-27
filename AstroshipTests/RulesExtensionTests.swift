@@ -1,7 +1,6 @@
 //  RulesExtensionTests.swift
 //
-//  SOFT-023 (2D-only mode: depth fixed at 0), the online additions to GameState, ELEC-010 (a match can be saved
-//  and resumed exactly), and SOFT-006 (the PRD's nextShot(on:rng:) shape).
+//  SOFT-023 (2D-only mode: depth fixed at 0), the online additions to GameState, ELEC-010 (a match can be saved and resumed exactly), and SOFT-006 (the PRD's nextShot(on:rng:) shape).
 
 import XCTest
 @testable import Astroship_Apple_Apps
@@ -42,8 +41,7 @@ final class RulesExtensionTests: XCTestCase {
         }
     }
 
-    @MainActor
-    func testTwoDSoloMatchIsPlayedOnOneLayer() async {
+    @MainActor func testTwoDSoloMatchIsPlayedOnOneLayer() async {
         let match = SoloMatch(settings: SoloSettings(only2D: true), seed: 4, thinkDelay: .zero)
         match.shuffleFleets()
         XCTAssertEqual(match.game.playableDepth, 1)
