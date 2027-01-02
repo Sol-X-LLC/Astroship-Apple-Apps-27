@@ -198,7 +198,7 @@ struct FogCloudView: View {
     // 1 for the base cloud under the cells, lower for the wisp layer over them.
     var opacityScale: Double = 1
 
-    /// One soft ellipse of the cloud, in board coordinates.
+    // One soft ellipse of the cloud, in board coordinates.
     struct Puff: Equatable {
         var center: CGPoint
         var size: CGSize
